@@ -401,7 +401,7 @@ body.landing .ui,body.landing #empty,body.landing #insp,body.landing #toast{opac
   <div class="sep"></div>
   <button class="ibtn" data-tool="text" aria-label="Text block"><svg class="i"><use href="#i-text"/></svg><span class="tip">Text block<kbd>T</kbd></span></button>
   <button class="ibtn" data-tool="math" aria-label="Formula block"><svg class="i"><use href="#i-sigma"/></svg><span class="tip">Formula block<kbd>M</kbd></span></button>
-  <button class="ibtn" data-act="diagram" aria-label="Diagram"><svg class="i"><use href="#i-dia"/></svg><span class="tip">Diagram — Feynman, circuit, quantum<kbd>D</kbd></span></button>
+  <button class="ibtn" data-act="diagram" aria-label="Diagram"><svg class="i"><use href="#i-dia"/></svg><span class="tip">Diagram — blocks, Feynman, circuit, quantum<kbd>D</kbd></span></button>
   <button class="ibtn" data-act="pad" aria-label="Handwrite a formula"><svg class="i"><use href="#i-pen"/></svg><span class="tip">Handwrite → LaTeX<kbd>P</kbd></span></button>
   <button class="ibtn" data-act="import" aria-label="Import notes"><svg class="i"><use href="#i-scan"/></svg><span class="tip">Photo → LaTeX<kbd>I</kbd></span></button>
   <div class="sep"></div>
@@ -441,7 +441,7 @@ body.landing .ui,body.landing #empty,body.landing #insp,body.landing #toast{opac
     <div class="land-feats">
       <section class="feat"><h2><span class="sn">1</span><span><span data-tex="\LaTeX"></span> at the core</span></h2><p>Every formula is real <span data-tex="\LaTeX"></span>: type the source or edit it like an equation editor, and see it typeset as you go.</p>
         <div class="land-demo"><code>\int_0^1 x^2\,dx=\tfrac13</code><span class="arrow">⟶</span><span data-tex="\int_0^1 x^2\,dx=\tfrac13"></span></div></section>
-      <section class="feat"><h2><span class="sn">2</span><span>Diagrams, drawn</span></h2><p>Feynman diagrams, electrical circuits and quantum circuits: drag particles, components and gates onto the grid, no code. Each becomes TikZ-Feynman, CircuiTikZ or quantikz in your <span class="tt">.tex</span>.</p>
+      <section class="feat"><h2><span class="sn">2</span><span>Diagrams, drawn</span></h2><p>Block diagrams and flowcharts, Feynman diagrams, electrical and quantum circuits: drag shapes, particles, components and gates onto the grid, no code. Each becomes TikZ in your <span class="tt">.tex</span>.</p>
         <div class="land-demo land-dia" id="landDia" aria-hidden="true"></div></section>
       <section class="feat"><h2><span class="sn">3</span><span>Lay out, then export</span></h2><p>Move, size, colour and align every block; keep several workspaces. Export Markdown with inline <span class="tt">$…$</span>, a PDF of the workspace, a typeset article, or the <span class="tt">.tex</span> source for Overleaf.</p></section>
       <section class="feat"><h2><span class="sn">4</span><span>Bring notes in <span class="beta">beta</span></span></h2><p>Import a photo of a board or a notebook page, or draw a formula by hand, and get editable text and <span data-tex="\LaTeX"></span>, read on your device. Recognition is in beta: check the result.</p></section>
@@ -820,7 +820,7 @@ function renderInspector(){
       <div class="hint">Double-click the diagram to open the editor. Drag the corner handle to scale it.</div></div>
       <div class="sec"><h4>LaTeX</h4><textarea class="code" readonly style="min-height:110px;font-size:12px" aria-label="LaTeX source of the diagram">${esc(lx.code)}</textarea>
       <div class="tb"><button class="btn sm outline" data-i="dcopy">${icon('copy')}Copy LaTeX</button></div>
-      <div class="hint">Uses ${{ feynman: 'TikZ-Feynman', circuit: 'CircuiTikZ', quantum: 'quantikz' }[b.dia.type]}. <b>Export LaTeX project</b> adds the packages for you.</div></div>`;
+      <div class="hint">Uses ${{ feynman: 'TikZ-Feynman', circuit: 'CircuiTikZ', quantum: 'quantikz', flow: 'plain TikZ' }[b.dia.type]}. <b>Export LaTeX project</b> adds the packages for you.</div></div>`;
   } else {
     h += `<div class="sec"><h4>Photo</h4><div class="row"><label for="opR">Opacity</label><input type="range" id="opR" min="0.15" max="1" step="0.05" value="${b.op ?? 1}"></div>
       <button class="btn outline" data-i="reconvert">${icon('scan')}Convert this photo to LaTeX</button></div>`;
@@ -1819,7 +1819,7 @@ addEventListener('resize', () => { if (!$('#pop').hidden) closePop(); });
 
 /* ---------- diagrams (Feynman, circuits, quantum) ---------- */
 const SD = window.SymvoloDiagrams;
-SD.init({ tex, esc, icon, toast, loadMathLive });
+SD.init({ tex, esc, icon, toast, loadMathLive, inline: inlineHtml, inlineTex: inlTex });
 function newDiagram(){
   closePop();
   SD.open(null, { isNew: true, onDone: d => {

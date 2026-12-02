@@ -15,13 +15,13 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 
 /* ---------- label measurement ---------- */
 const mcache = new Map(); let mbox = null;
-function measure(t) {
+function measure(t, text) {
   if (!t) return { w: 0, h: 0 };
-  const hit = mcache.get(t); if (hit) return hit;
+  const key = (text ? 'T\u0000' : '') + t, hit = mcache.get(key); if (hit) return hit;
   if (!mbox) { mbox = document.createElement('div'); mbox.setAttribute('aria-hidden', 'true'); mbox.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;font:19px KaTeX_Main,serif;white-space:nowrap;line-height:1'; document.body.append(mbox); }
-  mbox.innerHTML = `<span class="dl" style="position:static;display:inline-block">${H.tex(t, false)}</span>`;
+  mbox.innerHTML = `<span class="dl${text ? ' tx' : ''}" style="position:static;display:inline-block">${labInner(t, text)}</span>`;
   const s = mbox.firstChild, m = { w: s.offsetWidth / (19 * UEM), h: s.offsetHeight / (19 * UEM) };
-  if (!document.fonts || document.fonts.status === 'loaded') mcache.set(t, m);
+  if (!document.fonts || document.fonts.status === 'loaded') mcache.set(key, m);
   return m;
 }
 document.fonts?.addEventListener?.('loadingdone', () => mcache.clear());
@@ -30,7 +30,7 @@ document.fonts?.addEventListener?.('loadingdone', () => mcache.clear());
 function BB() {
   const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   b.add = (x, y, r = 0) => { b.x0 = Math.min(b.x0, x - r); b.y0 = Math.min(b.y0, y - r); b.x1 = Math.max(b.x1, x + r); b.y1 = Math.max(b.y1, y + r); };
-  b.lab = l => { const m = measure(l.t); b.add(l.x - l.ax * m.w, l.y - l.ay * m.h); b.add(l.x + (1 - l.ax) * m.w, l.y + (1 - l.ay) * m.h); };
+  b.lab = l => { const m = measure(l.t, l.text); b.add(l.x - l.ax * m.w, l.y - l.ay * m.h); b.add(l.x + (1 - l.ax) * m.w, l.y + (1 - l.ay) * m.h); };
   return b;
 }
 // a label next to a point, pushed away along (nx, ny) on screen
@@ -427,20 +427,180 @@ function latexQuantum(d) {
   return `\\begin{quantikz}\n${rows.join(' \\\\\n')}\n\\end{quantikz}`;
 }
 
+/* =====================================================================
+   BLOCK DIAGRAMS — draw.io-style shapes and connectors with LaTeX labels
+   { type:'flow', n:[{id,s,x,y,w,h,label,fill,stroke,dash}], c:[{id,a,b,route,head,dash,label,color}] }
+   a and b are a shape id, or a free point {x,y}. Labels are text with maths between $…$.
+   ===================================================================== */
+const FS = {
+  rect:    { n: 'Rectangle',      k: 'r', size: [4, 2] },
+  round:   { n: 'Rounded box',    k: 'o', size: [4, 2] },
+  ellipse: { n: 'Ellipse',        k: 'l', size: [3.5, 2] },
+  diamond: { n: 'Decision',       k: 'd', size: [4, 2.5] },
+  para:    { n: 'Input / output', k: 'p', size: [4, 2] },
+  hex:     { n: 'Preparation',    k: 'h', size: [4, 2] },
+  cyl:     { n: 'Database',       k: 'y', size: [3, 2.5] },
+  text:    { n: 'Text',           k: 't', size: [3, 1] },
+};
+const FILLS = ['', '#ffffff', '#dbe8ff', '#dff3e4', '#fff3c4', '#fde0dc', '#ece3fb', '#eceef1'];
+const STROKES = ['', '#2f55e4', '#1f8a4c', '#c0392b', '#b26a00', 'none'];
+function fgeo(n) {
+  const x = n.x, y = n.y, w = n.w, h = n.h, x1 = x + w, y1 = y + h, cx = x + w / 2, cy = y + h / 2;
+  return { x, y, w, h, x1, y1, cx, cy, r: Math.min(.4, w / 4, h / 4), s: Math.min(h * .36, w / 4), hs: Math.min(h * .3, w / 4), ry: Math.min(.35, h / 5) };
+}
+function fpath(n) {
+  const g = fgeo(n), f = r3;
+  switch (n.s) {
+    case 'round': return `M${f(g.x + g.r)} ${f(g.y)}H${f(g.x1 - g.r)}A${f(g.r)} ${f(g.r)} 0 0 1 ${f(g.x1)} ${f(g.y + g.r)}V${f(g.y1 - g.r)}A${f(g.r)} ${f(g.r)} 0 0 1 ${f(g.x1 - g.r)} ${f(g.y1)}H${f(g.x + g.r)}A${f(g.r)} ${f(g.r)} 0 0 1 ${f(g.x)} ${f(g.y1 - g.r)}V${f(g.y + g.r)}A${f(g.r)} ${f(g.r)} 0 0 1 ${f(g.x + g.r)} ${f(g.y)}Z`;
+    case 'ellipse': return `M${f(g.x)} ${f(g.cy)}A${f(g.w / 2)} ${f(g.h / 2)} 0 0 1 ${f(g.x1)} ${f(g.cy)}A${f(g.w / 2)} ${f(g.h / 2)} 0 0 1 ${f(g.x)} ${f(g.cy)}Z`;
+    case 'diamond': return `M${f(g.cx)} ${f(g.y)}L${f(g.x1)} ${f(g.cy)}L${f(g.cx)} ${f(g.y1)}L${f(g.x)} ${f(g.cy)}Z`;
+    case 'para': return `M${f(g.x + g.s)} ${f(g.y)}H${f(g.x1)}L${f(g.x1 - g.s)} ${f(g.y1)}H${f(g.x)}Z`;
+    case 'hex': return `M${f(g.x + g.hs)} ${f(g.y)}H${f(g.x1 - g.hs)}L${f(g.x1)} ${f(g.cy)}L${f(g.x1 - g.hs)} ${f(g.y1)}H${f(g.x + g.hs)}L${f(g.x)} ${f(g.cy)}Z`;
+    case 'cyl': return `M${f(g.x)} ${f(g.y + g.ry)}A${f(g.w / 2)} ${f(g.ry)} 0 0 1 ${f(g.x1)} ${f(g.y + g.ry)}V${f(g.y1 - g.ry)}A${f(g.w / 2)} ${f(g.ry)} 0 0 1 ${f(g.x)} ${f(g.y1 - g.ry)}Z`;
+    default: return `M${f(g.x)} ${f(g.y)}H${f(g.x1)}V${f(g.y1)}H${f(g.x)}Z`;
+  }
+}
+const cylRim = n => { const g = fgeo(n); return `M${r3(g.x)} ${r3(g.y + g.ry)}A${r3(g.w / 2)} ${r3(g.ry)} 0 0 0 ${r3(g.x1)} ${r3(g.y + g.ry)}`; };
+function fbox(d, end) {
+  if (typeof end === 'string') { const n = d.n.find(m => m.id === end); return n ? { x: n.x + n.w / 2, y: n.y + n.h / 2, hw: n.w / 2, hh: n.h / 2, s: n.s } : null; }
+  return end ? { x: end.x, y: end.y, hw: 0, hh: 0, s: 'pt' } : null;
+}
+function edgePoint(b, tx, ty) {          // where the ray from the shape's centre towards (tx, ty) leaves its outline
+  const dx = tx - b.x, dy = ty - b.y;
+  if ((!b.hw && !b.hh) || (!dx && !dy)) return { x: b.x, y: b.y };
+  let t;
+  if (b.s === 'ellipse') t = 1 / Math.hypot(dx / b.hw, dy / b.hh);
+  else if (b.s === 'diamond') t = 1 / (Math.abs(dx) / b.hw + Math.abs(dy) / b.hh);
+  else t = Math.min(b.hw / Math.abs(dx || 1e-9), b.hh / Math.abs(dy || 1e-9));
+  return { x: b.x + dx * t, y: b.y + dy * t };
+}
+function froute(d, c) {
+  const A = fbox(d, c.a), B = fbox(d, c.b); if (!A || !B) return null;
+  const dx = B.x - A.x, dy = B.y - A.y;
+  if (Math.hypot(dx, dy) < 1e-6) return null;
+  if (c.route === 'straight') return [edgePoint(A, B.x, B.y), edgePoint(B, A.x, A.y)];
+  const sx = Math.sign(dx) || 1, sy = Math.sign(dy) || 1;
+  if (Math.abs(dx) >= Math.abs(dy)) {            // leave sideways; one turn into the top or bottom if the target is off to the side, else a Z
+    const p = edgePoint(A, A.x + sx, A.y);
+    if (Math.abs(dy) > B.hh + .25 && Math.abs(dx) > A.hw) return [p, { x: B.x, y: p.y }, edgePoint(B, B.x, B.y - sy)];
+    const q = edgePoint(B, B.x - sx, B.y), mx = (p.x + q.x) / 2;
+    return Math.abs(p.y - q.y) < 1e-6 ? [p, q] : [p, { x: mx, y: p.y }, { x: mx, y: q.y }, q];
+  }
+  const p = edgePoint(A, A.x, A.y + sy);
+  if (Math.abs(dx) > B.hw + .25 && Math.abs(dy) > A.hh) return [p, { x: p.x, y: B.y }, edgePoint(B, B.x - sx, B.y)];
+  const q = edgePoint(B, B.x, B.y - sy), my = (p.y + q.y) / 2;
+  return Math.abs(p.x - q.x) < 1e-6 ? [p, q] : [p, { x: p.x, y: my }, { x: q.x, y: my }, q];
+}
+function polyMid(pts) {
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(l); L += l; }
+  let s = L / 2;
+  for (let i = 0; i < seg.length; i++) { if (s <= seg[i] || i === seg.length - 1) { const f = seg[i] ? s / seg[i] : 0, a = pts[i], b = pts[i + 1]; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; } s -= seg[i]; }
+  return pts[0];
+}
+const dark = '#17191e';
+function renderFlow(d, o) {
+  const svg = [], hit = [], top = [], labels = [], bb = BB();
+  for (const n of d.n) {
+    const sel = o.sel === n.id, p = fpath(n);
+    const stroke = n.stroke === 'none' || (n.s === 'text' && !n.stroke) ? 'none' : sel ? o.accent : (n.stroke || o.ink);
+    const fill = n.fill || (n.s === 'text' ? 'none' : o.bg);
+    svg.push(`<path d="${p}" fill="${fill}" stroke="${stroke}" stroke-width="${SW}" stroke-linejoin="round"${n.dash ? ' stroke-dasharray=".2 .12"' : ''}/>`);
+    if (n.s === 'cyl' && stroke !== 'none') svg.push(line(cylRim(n), stroke, n.dash ? { dash: '.2 .12' } : {}));
+    if (n.label) labels.push({ x: n.x + n.w / 2, y: n.y + n.h / 2 + (n.s === 'cyl' ? fgeo(n).ry / 2 : 0), t: n.label, ax: .5, ay: .5, text: true, col: n.fill ? dark : null });
+    bb.add(n.x, n.y); bb.add(n.x + n.w, n.y + n.h);
+    if (o.edit) {
+      if (stroke === 'none') top.push(`<path d="${p}" fill="none" stroke="${sel ? o.accent : o.faint}" stroke-width="${SW * .8}" stroke-dasharray=".1 .08" opacity="${sel ? 1 : .5}"/>`);
+      hit.push(`<path d="${p}" fill="transparent" stroke="transparent" stroke-width=".3" data-n="${n.id}" class="dhit"/>`);
+      if (sel && o.handles) {
+        for (const [k, x, y] of [['nw', n.x, n.y], ['ne', n.x + n.w, n.y], ['sw', n.x, n.y + n.h], ['se', n.x + n.w, n.y + n.h]])
+          top.push(`<rect x="${r3(x - .12)}" y="${r3(y - .12)}" width=".24" height=".24" fill="${o.bg}" stroke="${o.accent}" stroke-width="${SW}" data-rs="${k}" class="dhandle" style="cursor:${k === 'nw' || k === 'se' ? 'nwse' : 'nesw'}-resize"/>`);
+        for (const [x, y] of [[n.x + n.w / 2, n.y - .45], [n.x + n.w + .45, n.y + n.h / 2], [n.x + n.w / 2, n.y + n.h + .45], [n.x - .45, n.y + n.h / 2]])
+          top.push(`<circle cx="${r3(x)}" cy="${r3(y)}" r=".16" fill="${o.accent}" data-port="1" class="dhandle" style="cursor:crosshair"><title>Drag to connect</title></circle>`);
+      }
+    }
+  }
+  for (const c of d.c) {
+    const pts = froute(d, c); if (!pts) continue;
+    const col = o.sel === c.id ? o.accent : (c.color || o.ink), head = c.head || 'end', P2 = pts.map(p => ({ ...p }));
+    const tip = (i, j) => {
+      const a = P2[i], b = pts[j], L = Math.hypot(a.x - b.x, a.y - b.y) || 1, tx = (a.x - b.x) / L, ty = (a.y - b.y) / L;
+      svg.push(arrowHead(a.x - tx * .15, a.y - ty * .15, tx, ty, col)); a.x -= tx * .2; a.y -= ty * .2;
+    };
+    const last = P2.length - 1;
+    const arrows = [];
+    if (head === 'end' || head === 'both') arrows.push([last, last - 1]);
+    if (head === 'start' || head === 'both') arrows.push([0, 1]);
+    const heads = svg.length; arrows.forEach(([i, j]) => tip(i, j)); const hs = svg.splice(heads);
+    svg.push(line(P(P2), col, c.dash ? { dash: '.2 .12', cap: 'butt' } : {}), ...hs);
+    pts.forEach(p => bb.add(p.x, p.y, .15));
+    if (c.label) { const m = polyMid(pts); labels.push({ x: m.x, y: m.y, t: c.label, ax: .5, ay: .5, text: true, bg: o.bg }); }
+    if (o.edit) {
+      hit.push(`<path d="${P(pts)}" fill="none" stroke="transparent" stroke-width=".55" data-c="${c.id}" class="dhit"/>`);
+      if (o.sel === c.id && o.handles) for (const [k, p] of [['a', pts[0]], ['b', pts[last]]]) top.push(`<circle cx="${r3(p.x)}" cy="${r3(p.y)}" r=".16" fill="${o.bg}" stroke="${o.accent}" stroke-width="${SW}" data-cend="${k}" class="dhandle"><title>Drag onto a shape to attach</title></circle>`);
+    }
+  }
+  labels.forEach(l => bb.lab(l));
+  return { svg: svg.join(''), hit: hit.join('') + top.join(''), labels, bb };
+}
+const tcol = h => { const v = parseInt(h.slice(1), 16); return `{rgb,255:red,${v >> 16};green,${(v >> 8) & 255};blue,${v & 255}}`; };
+const flowTex = t => String(t || '').split('\n').map(x => H.inlineTex ? H.inlineTex(x) : x).join(' \\\\ ');
+function latexFlow(d) {
+  const P0 = [...d.n.flatMap(n => [{ x: n.x, y: n.y }, { x: n.x + n.w, y: n.y + n.h }]), ...d.c.flatMap(c => froute(d, c) || [])];
+  if (!P0.length) return '';
+  const o = { x: Math.min(...P0.map(p => p.x)), y: Math.min(...P0.map(p => p.y)) }, T = (x, y) => tz(x, y, o), cm = v => r3(v * CM) + 'cm';
+  const out = [`\\begin{tikzpicture}[x=${CM}cm,y=${CM}cm]`];
+  for (const n of d.n) {
+    const g = fgeo(n), opt = [], noLine = n.stroke === 'none' || (n.s === 'text' && !n.stroke);
+    if (n.fill) opt.push(`fill=${tcol(n.fill)}`);
+    if (noLine) opt.push('draw=none'); else if (n.stroke) opt.push(`draw=${tcol(n.stroke)}`);
+    if (n.dash && !noLine) opt.push('dashed');
+    if (!(noLine && !n.fill)) {
+      const o2 = s => `[${[...opt, ...s].join(', ')}]`.replace('[]', '');
+      if (n.s === 'rect' || n.s === 'text') out.push(`  \\draw${o2([])} ${T(g.x, g.y)} rectangle ${T(g.x1, g.y1)};`);
+      else if (n.s === 'round') out.push(`  \\draw${o2([`rounded corners=${cm(g.r)}`])} ${T(g.x, g.y)} rectangle ${T(g.x1, g.y1)};`);
+      else if (n.s === 'ellipse') out.push(`  \\draw${o2([])} ${T(g.cx, g.cy)} ellipse [x radius=${cm(g.w / 2)}, y radius=${cm(g.h / 2)}];`);
+      else if (n.s === 'cyl') {
+        const a = `x radius=${cm(g.w / 2)}, y radius=${cm(g.ry)}`;
+        out.push(`  \\draw${o2([])} ${T(g.x, g.y + g.ry)} arc[start angle=180, end angle=0, ${a}] -- ${T(g.x1, g.y1 - g.ry)} arc[start angle=0, end angle=-180, ${a}] -- cycle;`);
+        if (!noLine) out.push(`  \\draw${n.stroke ? `[draw=${tcol(n.stroke)}${n.dash ? ', dashed' : ''}]` : n.dash ? '[dashed]' : ''} ${T(g.x, g.y + g.ry)} arc[start angle=180, end angle=360, ${a}];`);
+      } else {
+        const poly = n.s === 'diamond' ? [[g.cx, g.y], [g.x1, g.cy], [g.cx, g.y1], [g.x, g.cy]] : n.s === 'para' ? [[g.x + g.s, g.y], [g.x1, g.y], [g.x1 - g.s, g.y1], [g.x, g.y1]] : [[g.x + g.hs, g.y], [g.x1 - g.hs, g.y], [g.x1, g.cy], [g.x1 - g.hs, g.y1], [g.x + g.hs, g.y1], [g.x, g.cy]];
+        out.push(`  \\draw${o2([])} ${poly.map(p => T(p[0], p[1])).join(' -- ')} -- cycle;`);
+      }
+    }
+    if (n.label) out.push(`  \\node[align=center] at ${T(g.cx, g.cy + (n.s === 'cyl' ? g.ry / 2 : 0))} {${flowTex(n.label)}};`);
+  }
+  const tipS = 'Latex[length=1.8mm,width=1.45mm]';
+  for (const c of d.c) {
+    const pts = froute(d, c); if (!pts) continue;
+    const head = c.head || 'end', opt = [];
+    const ar = { end: `-{${tipS}}`, both: `{${tipS}}-{${tipS}}`, start: `{${tipS}}-`, none: '' }[head]; if (ar) opt.push(ar);
+    if (c.dash) opt.push('dashed'); if (c.color) opt.push(`draw=${tcol(c.color)}`);
+    out.push(`  \\draw${opt.length ? `[${opt.join(', ')}]` : ''} ${pts.map(p => T(p.x, p.y)).join(' -- ')};`);
+    if (c.label) { const m = polyMid(pts); out.push(`  \\node[fill=white, inner sep=1.5pt, align=center] at ${T(m.x, m.y)} {${flowTex(c.label)}};`); }
+  }
+  out.push('\\end{tikzpicture}');
+  return out.join('\n');
+}
+
 /* ---------- public: render / html / latex ---------- */
 const TYPES = {
   feynman: { name: 'Feynman diagram', render: renderFeynman, latex: latexFeynman, pkg: 'feynman' },
   circuit: { name: 'Electrical circuit', render: renderCircuit, latex: latexCircuit, pkg: 'circuit' },
   quantum: { name: 'Quantum circuit', render: renderQuantum, latex: latexQuantum, pkg: 'quantum' },
+  flow:    { name: 'Block diagram', render: renderFlow, latex: latexFlow, pkg: 'flow' },
 };
 function blank(type) {
   if (type === 'feynman') return { type, v: [], e: [] };
   if (type === 'circuit') return { type, rstyle: 'american', el: [], pt: [] };
+  if (type === 'flow') return { type, n: [], c: [] };
   return { type: 'quantum', n: 3, inL: ['\\ket{0}', '\\ket{0}', '\\ket{0}'], outL: ['', '', ''], g: [], bar: [] };
 }
-function isEmpty(d) { return d.type === 'feynman' ? !d.e.length && !d.v.some(v => v.label || v.style !== 'none') : d.type === 'circuit' ? !d.el.length && !d.pt.length : !d.g.length; }
+function isEmpty(d) { return d.type === 'flow' ? !d.n.length && !d.c.length : d.type === 'feynman' ? !d.e.length && !d.v.some(v => v.label || v.style !== 'none') : d.type === 'circuit' ? !d.el.length && !d.pt.length : !d.g.length; }
+const labInner = (t, text) => text ? `<span class="dtx">${String(t).split('\n').map(x => H.inline ? H.inline(x) : esc(x)).join('<br>')}</span>` : H.tex(t, false);
 function labelsHTML(labels, ox, oy, ink) {
-  return labels.map(l => `<span class="dl" style="left:${r3((l.x - ox) * UEM)}em;top:${r3((l.y - oy) * UEM)}em;transform:translate(${-l.ax * 100}%,${-l.ay * 100}%);color:${l.col || ink}">${H.tex(l.t, false)}</span>`).join('');
+  return labels.map(l => `<span class="dl${l.text ? ' tx' : ''}" style="left:${r3((l.x - ox) * UEM)}em;top:${r3((l.y - oy) * UEM)}em;transform:translate(${-l.ax * 100}%,${-l.ay * 100}%);color:${l.col || ink}${l.bg ? `;background:${l.bg}` : ''}">${labInner(l.t, l.text)}</span>`).join('');
 }
 let idn = 0;
 function html(d, o) {
@@ -457,7 +617,8 @@ function preamble(pkgs) {
   const out = [];
   if (pkgs.size) out.push('\\usepackage{tikz}');
   if (pkgs.has('feynman')) out.push('\\usepackage[compat=1.1.0]{tikz-feynman}', '\\tikzfeynmanset{warn luatex=false}');
-  if (pkgs.has('circuit')) out.push('\\usepackage{circuitikz}', '\\usetikzlibrary{arrows.meta}');
+  if (pkgs.has('circuit')) out.push('\\usepackage{circuitikz}');
+  if (pkgs.has('circuit') || pkgs.has('flow')) out.push('\\usetikzlibrary{arrows.meta}');
   if (pkgs.has('quantum')) out.push('\\usepackage{quantikz}');
   return out.join('\n');
 }
@@ -465,6 +626,8 @@ function preamble(pkgs) {
 /* ---------- examples ---------- */
 const V = (id, x, y, label = '', style = 'none', lpos = 'auto') => ({ id, x, y, label, style, lpos });
 const E = (a, b, t, label = '', o = {}) => ({ id: uid(), a, b, t, bend: 0, label, side: 1, mom: '', ...o });
+const FN = (id, s, x, y, label = '', o = {}) => ({ id, s, x, y, w: FS[s].size[0], h: FS[s].size[1], label, fill: '', stroke: '', dash: false, ...o });
+const FC = (a, b, label = '', o = {}) => ({ id: uid(), a, b, route: 'ortho', head: 'end', dash: false, label, ...o });
 const EXAMPLES = {
   feynman: [
     ['e⁺e⁻ → μ⁺μ⁻', () => ({ type: 'feynman', v: [V('a', 0, 0, 'e^-'), V('b', 0, 4, 'e^+'), V('c', 2, 2), V('d', 5, 2), V('f', 7, 0, '\\mu^-'), V('g', 7, 4, '\\mu^+')],
@@ -485,6 +648,15 @@ const EXAMPLES = {
       return { type: 'circuit', rstyle: 'american', el: [W(0, 5, 0, 0, 'V', 'U_0'), W(0, 0, 4, 0), W(4, 0, 4, 2.5, 'R', 'R_1', -1), W(4, 2.5, 4, 5, 'R', 'R_2', -1), W(4, 5, 0, 5), W(4, 2.5, 6, 2.5)], pt: [{ id: uid(), t: 'term', x: 6, y: 2.5, label: 'U_2', lpos: 0 }] }; }],
     ['RLC series circuit', () => { const W = (ax, ay, bx, by, t = 'wire', label = '', side, i = '') => ({ id: uid(), t, a: { x: ax, y: ay }, b: { x: bx, y: by }, label, side: side ?? defSide({ x: ax, y: ay }, { x: bx, y: by }), i });
       return { type: 'circuit', rstyle: 'american', el: [W(0, 4, 0, 0, 'V', 'U(t)'), W(0, 0, 4, 0, 'R', 'R', undefined, 'I'), W(4, 0, 8, 0, 'L', 'L'), W(8, 0, 8, 4, 'C', 'C', -1), W(8, 4, 0, 4)], pt: [] }; }],
+  ],
+  flow: [
+    ['Flowchart', () => ({ type: 'flow', n: [FN('s', 'ellipse', 4, 0, 'Start', { w: 4, h: 1.5 }), FN('i', 'para', 4, 3, 'Read $x$'), FN('d', 'diamond', 3.5, 6.5, '$x \\ge 0$?', { w: 5, h: 3 }),
+      FN('a', 'rect', 0, 11, '$y=\\sqrt{x}$', { fill: '#dbe8ff' }), FN('b', 'rect', 8, 11, '$y=-x^2$', { fill: '#fde0dc' }), FN('e', 'ellipse', 4, 15, 'End', { w: 4, h: 1.5 })],
+      c: [FC('s', 'i'), FC('i', 'd'), FC('d', 'a', 'yes'), FC('d', 'b', 'no'), FC('a', 'e'), FC('b', 'e')] })],
+    ['Feedback loop', () => ({ type: 'flow', n: [FN('m', 'ellipse', 3, 1.25, '$\\Sigma$', { w: 1.5, h: 1.5 }), FN('g', 'rect', 7, 1, '$G(s)$'), FN('h', 'rect', 7, 6, '$H(s)$')],
+      c: [FC({ x: 0, y: 2 }, 'm', '$R(s)$'), FC('m', 'g', '$E(s)$'), FC('g', { x: 13, y: 2 }, '', { head: 'none' }), FC({ x: 13, y: 2 }, { x: 17, y: 2 }, '$Y(s)$'), FC({ x: 13, y: 2 }, 'h'), FC('h', 'm', '$-$')] })],
+    ['Analysis pipeline', () => ({ type: 'flow', n: [FN('r', 'cyl', 0, 0, 'Raw data'), FN('c', 'hex', 5, .25, 'Clean'), FN('f', 'rect', 11, .25, 'Fit $\\chi^2$', { fill: '#fff3c4' }), FN('p', 'para', 17, .25, 'Plot')],
+      c: [FC('r', 'c'), FC('c', 'f'), FC('f', 'p')] })],
   ],
   quantum: [
     ['Bell state', () => ({ type: 'quantum', n: 2, inL: ['\\ket{0}', '\\ket{0}'], outL: ['', ''], bar: [], g: [{ id: uid(), r: 0, c: 0, t: 'H' }, { id: uid(), r: 0, c: 1, t: 'ctrl' }, { id: uid(), r: 1, c: 1, t: 'targ' }, { id: uid(), r: 0, c: 2, t: 'meas' }, { id: uid(), r: 1, c: 2, t: 'meas' }] })],
@@ -556,10 +728,13 @@ const CSS = `
 .dprops .ex .prev{height:78px;display:grid;place-items:center;overflow:hidden;font-size:9px;pointer-events:none}
 .dhint{padding:8px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--subtle);min-height:36px;display:flex;align-items:center;gap:10px}
 .dhint kbd{font:500 11.5px var(--mono);background:var(--panel-3);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--muted)}
-.dchoose{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:22px;align-content:center;overflow:auto}
+.dchoose{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:22px;align-content:center;overflow:auto}
+@media (min-width:1180px){.dchoose{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dprops .swatches button{width:28px;padding:0;font:600 12px system-ui,sans-serif;color:var(--muted)}
+.dprops .swatches button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
 .dcard{display:flex;flex-direction:column;gap:10px;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);cursor:pointer;color:var(--fg);text-align:left}
 .dcard:hover,.dcard:focus-visible{border-color:var(--accent)}
-.dcard .prev{height:190px;border-radius:10px;background-color:var(--surface);background-image:var(--pad-cross);display:grid;place-items:center;overflow:hidden;font-size:15.5px;pointer-events:none}
+.dcard .prev{height:170px;border-radius:10px;background-color:var(--surface);background-image:var(--pad-cross);display:grid;place-items:center;overflow:hidden;font-size:15.5px;pointer-events:none}
 .dcard b{font-size:16px;font-weight:650}
 .dcard small{color:var(--muted);font-size:13px;line-height:1.5}
 .dghost{position:fixed;z-index:75;pointer-events:none;padding:5px 9px;border-radius:8px;background:var(--panel);border:1.5px solid var(--accent);box-shadow:var(--shadow);font-size:13px;transform:translate(-50%,-130%);color:var(--fg)}
@@ -567,6 +742,9 @@ const CSS = `
 .dia svg{display:block;overflow:visible}
 .dl{position:absolute;line-height:1;white-space:nowrap;pointer-events:none}
 .dl .katex{font-size:.8em}
+.dl.tx{font-family:KaTeX_Main,"CMU Serif",serif;text-align:center}
+.dl.tx>.dtx{display:inline-block;font-size:.75em;line-height:1.22;padding:0 .14em}
+.dl.tx .katex{font-size:1.04em}
 @media (max-width:860px){
   .dov{padding:0}.dwin{border-radius:0;height:100%}
   .dmain{flex-direction:column}
@@ -586,6 +764,7 @@ const ICON = {
   feynman: '<svg class="i" viewBox="0 0 24 24"><path d="M3 4l6 8-6 8M9 12h1.5c.6-1.6 1.4-1.6 2 0s1.4 1.6 2 0 1.4-1.6 2 0 1.4 1.6 2 0H21"/></svg>',
   circuit: '<svg class="i" viewBox="0 0 24 24"><path d="M2 12h4l1.5-3 3 6 3-6 3 6 1.5-3h4"/></svg>',
   quantum: '<svg class="i" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20M7 7v10"/><circle cx="7" cy="7" r="1.6" fill="currentColor"/><circle cx="7" cy="17" r="3"/><rect x="13" y="4" width="6" height="6" rx="1" fill="var(--panel)"/></svg>',
+  flow: '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="8" height="6" rx="1.2"/><rect x="14" y="15" width="8" height="6" rx="1.2"/><path d="M10 6h4.5a1.5 1.5 0 011.5 1.5V15m-2.2-2.2L16 15l2.2-2.2"/></svg>',
   select: '<svg class="i" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L10 19z"/></svg>',
   erase: '<svg class="i" viewBox="0 0 24 24"><path d="M8.5 20H20M4.6 15.4l9.8-9.8a2 2 0 012.8 0l2.2 2.2a2 2 0 010 2.8L12 18H8.2a2 2 0 01-1.4-.6l-2.2-2.2a2 2 0 010-2.8zM9 11l6 6"/></svg>',
 };
@@ -627,17 +806,17 @@ function close() {
 function chooser() {
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--note-ink').trim() || '#17191e';
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#f6f6f3';
-  const cards = [['feynman', 'Particles, propagators and vertices. Drag from point to point with a photon, gluon or fermion line.', 0], ['circuit', 'Resistors, capacitors, sources and meters. Drag a component between two grid points; wires bend at right angles.', 1], ['quantum', 'Qubit wires and gates. Drop H, X, controls, targets and measurements onto the grid.', 0]];
+  const cards = [['flow', 'Boxes, decisions, databases and arrows, like draw.io. Labels mix text with LaTeX maths.', 1], ['feynman', 'Particles, propagators and vertices. Drag from point to point with a photon, gluon or fermion line.', 0], ['circuit', 'Resistors, capacitors, sources and meters. Drag a component between two grid points; wires bend at right angles.', 1], ['quantum', 'Qubit wires and gates. Drop H, X, controls, targets and measurements onto the grid.', 0]];
   ed.win.innerHTML = `<div class="dhd"><h2>${ICON.dia}New diagram</h2><span style="flex:1"></span><button class="btn sm" data-d="cancel">Cancel</button></div>
     <div class="dchoose">${cards.map(([t, txt, ex]) => `<button class="dcard" data-type="${t}"><div class="prev">${html(EXAMPLES[t][ex][1](), { ink, bg })}</div><b>${TYPES[t].name}</b><small>${txt}</small></button>`).join('')}</div>
-    <div class="dhint">Everything is drawn with the mouse, a pen or a finger. Each diagram also exports as ${t('TikZ-Feynman')}, ${t('CircuiTikZ')} or ${t('quantikz')} code for your LaTeX documents.</div>`;
+    <div class="dhint">Everything is drawn with the mouse, a pen or a finger. Each diagram also exports as ${t('TikZ')}, ${t('TikZ-Feynman')}, ${t('CircuiTikZ')} or ${t('quantikz')} code for your LaTeX documents.</div>`;
   ed.win.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d === 'cancel') return close(); if (b.dataset.type) startEditor(blank(b.dataset.type), true); };
   setTimeout(() => ed?.win.querySelector('.dcard')?.focus(), 30);
   function t(s) { return `<b style="font-weight:600;color:var(--muted)">${s}</b>`; }
 }
 const C = () => CTRL[ed.d.type];
 function startEditor(d, isNew) {
-  ed.d = d; ed.off = null; ed.isNew = isNew || !!ed.opts.isNew; ed.hist = []; ed.fut = []; ed.last = JSON.stringify(d); ed.sel = null; ed.tool = d.type === 'feynman' ? 'fermion' : d.type === 'circuit' ? 'wire' : 'H';
+  ed.d = d; ed.off = null; ed.isNew = isNew || !!ed.opts.isNew; ed.hist = []; ed.fut = []; ed.last = JSON.stringify(d); ed.sel = null; ed.tool = d.type === 'feynman' ? 'fermion' : d.type === 'circuit' ? 'wire' : d.type === 'flow' ? 'rect' : 'H';
   if (isEmpty(d)) ed.changed = false;
   const T = TYPES[d.type];
   ed.win.innerHTML = `<div class="dhd"><h2>${ICON[d.type]}<span class="tn">${T.name}</span></h2><span style="flex:1"></span>
@@ -645,7 +824,7 @@ function startEditor(d, isNew) {
       <button class="ibtn" data-d="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">${H.icon('redo')}</button>
       <button class="btn sm outline" data-d="latex" aria-pressed="false">${H.icon('tex')}<span class="lbl-wide">LaTeX</span></button>
       <button class="btn sm" data-d="cancel">Cancel</button>
-      <button class="btn sm primary" data-d="done">${H.icon('check')}${ed.isNew ? 'Add<span class="lbl-wide">&nbsp;to workspace</span>' : 'Save'}</button></div>
+      <button class="btn sm primary" data-d="done">${H.icon('check')}<span>${ed.isNew ? 'Add<span class="lbl-wide"> to workspace</span>' : 'Save'}</span></button></div>
     <div class="dmain"><nav class="dpal" aria-label="Parts"></nav>
       <div class="dcol"><div class="dcv" tabindex="0" aria-label="Drawing area"><svg class="dsv" xmlns="http://www.w3.org/2000/svg"></svg><div class="dlab"></div><div class="dempty" hidden></div></div>
         <div class="dtex" hidden><textarea class="code" readonly aria-label="LaTeX source" spellcheck="false"></textarea><div class="row" style="justify-content:space-between;gap:8px"><span class="hint dpk"></span><button class="btn sm outline" data-d="copy">${H.icon('copy')}Copy</button></div></div></div>
@@ -658,6 +837,7 @@ function startEditor(d, isNew) {
   ed.ro = new ResizeObserver(() => draw()); ed.ro.observe(cv);
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { if (!ed.drag && ed.hover) { ed.hover = null; draw(); } });
+  cv.addEventListener('dblclick', e => C().dbl?.(e, pt(e)));
   cv.addEventListener('contextmenu', e => { e.preventDefault(); const prev = ed.tool; ed.tool = 'erase'; down(e); ed.tool = prev; });
   ed.win.onclick = onClick;
   ed.win.querySelector('.dprops').addEventListener('input', onPropInput);
@@ -677,6 +857,7 @@ function centre(base = true) {
 function shift(d, dx, dy) {
   if (d.type === 'feynman') d.v.forEach(v => { v.x += dx; v.y += dy; });
   else if (d.type === 'circuit') { d.el.forEach(e => { e.a.x += dx; e.a.y += dy; e.b.x += dx; e.b.y += dy; }); d.pt.forEach(p => { p.x += dx; p.y += dy; }); }
+  else if (d.type === 'flow') { d.n.forEach(n => { n.x += dx; n.y += dy; }); d.c.forEach(c => [c.a, c.b].forEach(e => { if (e && typeof e === 'object') { e.x += dx; e.y += dy; } })); }
 }
 function colors() {
   const cs = getComputedStyle(document.documentElement);
@@ -711,7 +892,7 @@ function commit() {
 function undo() { commit(); if (!ed.hist.length) return; ed.fut.push(ed.last); ed.last = ed.hist.pop(); ed.d = JSON.parse(ed.last); fixSel(); ed.changed = true; draw(); renderProps(); }
 function redo() { if (!ed.fut.length) return; ed.hist.push(ed.last); ed.last = ed.fut.pop(); ed.d = JSON.parse(ed.last); fixSel(); draw(); renderProps(); }
 function fixSel() { if (ed.sel && !C().find(ed.sel)) ed.sel = null; }
-function setSel(id) { ed.sel = id; draw(); renderProps(); }
+function setSel(id) { ed.sel = id; ed.gb = null; draw(); renderProps(); }
 function setTool(t) { const redraw = (ed.tool === 'select') !== (t === 'select'); ed.tool = t; if (redraw) draw(); ed.cv.dataset.tool = t === 'select' || t === 'erase' ? t : 'draw'; ed.win.querySelectorAll('.dpi').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); hint(); }
 function hint() { const h = ed.win.querySelector('.dhint'); if (h) h.innerHTML = C().hint(ed.tool); }
 function pt(e) { const r = ed.cv.getBoundingClientRect(), o = ed.off || { x: 0, y: 0 }; return { x: (e.clientX - r.left) / ed.U - o.x, y: (e.clientY - r.top) / ed.U - o.y }; }
@@ -758,6 +939,7 @@ function onKey(e) {
   e.stopImmediatePropagation();
   if (!ed.d) { if (e.key === 'Escape') close(); return; }
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (C().onKey?.(e)) { e.preventDefault(); return; }
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
   if (mod && k === 'enter') { e.preventDefault(); ed.win.querySelector('[data-d=done]').click(); return; }
@@ -1132,7 +1314,157 @@ const CQ = {
     draw();
   },
 };
-const CTRL = { feynman: CF, circuit: CC, quantum: CQ };
+/* ---------- block-diagram controller ---------- */
+const snapH = p => ({ x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 });
+function shapeIcon(s) {
+  const n = { s, x: .35, y: .2, w: 2.3, h: 1.2 };
+  return `<svg viewBox="0 0 3 1.6"><path d="${fpath(n)}" fill="none" stroke="currentColor" stroke-width=".09" stroke-linejoin="round"${s === 'text' ? ' stroke-dasharray=".12 .1"' : ''}/>${s === 'cyl' ? `<path d="${cylRim(n)}" fill="none" stroke="currentColor" stroke-width=".09"/>` : ''}${s === 'text' ? '<path d="M1.1 .55H1.9M1.5 .55V1.1" stroke="currentColor" stroke-width=".1"/>' : ''}</svg>`;
+}
+const connIcon = '<svg viewBox="0 0 3 1.6"><rect x=".1" y=".45" width=".8" height=".7" rx=".08" fill="none" stroke="currentColor" stroke-width=".08"/><rect x="2.1" y=".45" width=".8" height=".7" rx=".08" fill="none" stroke="currentColor" stroke-width=".08"/><path d="M.9 .8H1.9" stroke="currentColor" stroke-width=".08"/><path d="M2.08 .8L1.86 .68V.92Z" fill="currentColor"/></svg>';
+function grow(n, base = n) {               // big enough for the label, never smaller than the size before typing; keeps its centre
+  const m = measure(n.label || '', true), k = { ellipse: [1.45, .5, 1.45, .45], diamond: [2, .4, 2, .4] }[n.s] || [1, .9, 1, .7];
+  const w = Math.max(base.w, Math.ceil((m.w * k[0] + k[1]) * 2) / 2), h = Math.max(base.h, Math.ceil((m.h * k[2] + k[3]) * 2) / 2);
+  n.x = base.x + Math.round((base.w - w)) / 2; n.y = base.y + Math.round((base.h - h)) / 2; n.w = w; n.h = h;
+}
+const CFL = {
+  emptyHint: () => `<div><b>Pick a shape and drag on the grid, or drag it in from the list.</b><br>Connect shapes with the <b>Connector</b>, or by dragging a selected shape's blue dots.<br>Double-click a shape to write in it — maths goes between <b>$ $</b>.</div>`,
+  hint: t => t === 'select' ? '<span>Drag shapes to move them; arrows stay attached. Drag the corners to resize and the blue dots to connect. Double-click to edit the text.</span><kbd>Del</kbd><span>removes</span><kbd>Ctrl D</kbd><span>duplicates</span>' : t === 'erase' ? '<span>Click a shape or an arrow to remove it.</span>' : t === 'conn' ? '<span>Drag from one shape to another. Let go on empty space to end the arrow there.</span>' : `<span>Drag on the grid to draw a <b>${FS[t].n.toLowerCase()}</b>, or click for the standard size.</span>`,
+  palette: () => `<button class="dpi" data-t="select"><span class="ico">${ICON.select}</span><span class="nm">Select &amp; move</span><kbd>V</kbd></button>
+    <div class="lbl">Shapes</div><div class="dpgrid">${Object.entries(FS).map(([k, f]) => `<button class="dpi" data-t="${k}" title="${f.n} (${f.k.toUpperCase()})"><span class="ico">${shapeIcon(k)}</span><span class="nm">${f.n}</span><kbd>${f.k.toUpperCase()}</kbd></button>`).join('')}</div>
+    <div class="lbl">Lines</div><button class="dpi" data-t="conn"><span class="ico">${connIcon}</span><span class="nm">Connector</span><kbd>C</kbd></button>
+    <div class="lbl">Tools</div><button class="dpi" data-t="erase"><span class="ico">${ICON.erase}</span><span class="nm">Eraser</span><kbd>E</kbd></button>`,
+  keyTool: k => k === 'c' ? 'conn' : Object.keys(FS).find(t => FS[t].k === k),
+  droppable: t => !!FS[t],
+  find: id => ed.d.n.find(n => n.id === id) || ed.d.c.find(c => c.id === id),
+  remove(id) { const d = ed.d; if (d.n.some(n => n.id === id)) { d.n = d.n.filter(n => n.id !== id); d.c = d.c.filter(c => c.a !== id && c.b !== id); } else d.c = d.c.filter(c => c.id !== id); },
+  nodeAt(p, except) { for (let i = ed.d.n.length - 1; i >= 0; i--) { const n = ed.d.n[i]; if (n.id !== except && p.x >= n.x - .15 && p.x <= n.x + n.w + .15 && p.y >= n.y - .15 && p.y <= n.y + n.h + .15) return n; } return null; },
+  add(s, x, y, w, h) { const n = { id: uid(), s, x, y, w: w ?? FS[s].size[0], h: h ?? FS[s].size[1], label: '', fill: '', stroke: '', dash: false }; ed.d.n.push(n); return n; },
+  editLabel() { setTimeout(() => { const t = ed?.win.querySelector('.dprops textarea[data-k=label]'); if (t) { t.focus(); t.select(); } }, 30); },
+  down(e, p) {
+    const t = e.target, nId = t.closest?.('[data-n]')?.dataset.n, cId = t.closest?.('[data-c]')?.dataset.c, rs = t.closest?.('[data-rs]')?.dataset.rs, port = t.closest?.('[data-port]'), cend = t.closest?.('[data-cend]')?.dataset.cend;
+    if (ed.tool === 'erase') { const id = cId || nId; if (id) { CFL.remove(id); if (ed.sel === id) ed.sel = null; commit(); renderProps(); } return; }
+    if (ed.tool === 'select') {
+      const sel = ed.sel && CFL.find(ed.sel);
+      if (rs && sel) { ed.drag = { kind: 'resize', k: rs, o: { x: sel.x, y: sel.y, w: sel.w, h: sel.h } }; return; }
+      if (port && sel) { ed.drag = { kind: 'conn', from: sel.id, cur: p }; return; }
+      if (cend && sel) { ed.drag = { kind: 'cend', k: cend, cur: p }; return; }
+      if (cId) { setSel(cId); return; }
+      if (nId) { const n = CFL.find(nId); setSel(nId); ed.drag = { kind: 'move', start: snapH(p), o: { x: n.x, y: n.y }, moved: false }; return; }
+      setSel(null); return;
+    }
+    if (ed.tool === 'conn') { const n = nId ? CFL.find(nId) : null; ed.drag = { kind: 'conn', from: n ? n.id : snapH(p), cur: p }; return; }
+    if (FS[ed.tool]) ed.drag = { kind: 'new', from: snapH(p), cur: snapH(p) };
+  },
+  move(e, p) {
+    const dr = ed.drag; if (!dr) return;
+    if (dr.kind === 'move') { const s = snapH(p), n = CFL.find(ed.sel); n.x = dr.o.x + s.x - dr.start.x; n.y = dr.o.y + s.y - dr.start.y; dr.moved = true; draw(); return; }
+    if (dr.kind === 'resize') {
+      const s = snapH(p), n = CFL.find(ed.sel), o = dr.o, min = n.s === 'text' ? .5 : 1;
+      let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+      if (dr.k.includes('w')) x0 = Math.min(s.x, x1 - min); else x1 = Math.max(s.x, x0 + min);
+      if (dr.k.includes('n')) y0 = Math.min(s.y, y1 - min); else y1 = Math.max(s.y, y0 + min);
+      Object.assign(n, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }); draw(); return;
+    }
+    if (dr.kind === 'new') {
+      const s = snapH(p); dr.cur = s;
+      const pv = clone(ed.d), x = Math.min(dr.from.x, s.x), y = Math.min(dr.from.y, s.y), w = Math.abs(s.x - dr.from.x), h = Math.abs(s.y - dr.from.y);
+      if (w >= .5 || h >= .5) pv.n.push({ id: '__new', s: ed.tool, x, y, w: Math.max(w, .5), h: Math.max(h, .5), label: '', fill: '', stroke: '', dash: true });
+      ed.preview = pv; draw(); return;
+    }
+    if (dr.kind === 'conn' || dr.kind === 'cend') {
+      dr.cur = p; const pv = clone(ed.d);
+      const tgt = CFL.nodeAt(p, typeof dr.from === 'string' ? dr.from : null);
+      const end = tgt ? tgt.id : snapH(p);
+      if (dr.kind === 'conn') pv.c.push({ id: '__c', a: dr.from, b: end, route: 'ortho', head: 'end', dash: true, label: '' });
+      else { const c = pv.c.find(x => x.id === ed.sel); c[dr.k] = CFL.nodeAt(p, c[dr.k === 'a' ? 'b' : 'a']) ? end : snapH(p); }
+      if (tgt) pv.n = pv.n.map(n => n.id === tgt.id ? { ...n, stroke: colors().accent } : n);
+      ed.preview = pv; draw();
+    }
+  },
+  up(e, p) {
+    const dr = ed.drag; ed.drag = null; ed.preview = null; if (!dr) return;
+    if (dr.kind === 'move' || dr.kind === 'resize') { commit(); renderProps(); return; }
+    if (dr.kind === 'new') {
+      const s = dr.cur, w = Math.abs(s.x - dr.from.x), h = Math.abs(s.y - dr.from.y);
+      const [dw, dh] = FS[ed.tool].size;
+      const n = w >= 1 && h >= .5 ? CFL.add(ed.tool, Math.min(dr.from.x, s.x), Math.min(dr.from.y, s.y), w, h) : CFL.add(ed.tool, dr.from.x - dw / 2, dr.from.y - dh / 2);
+      ed.sel = n.id; commit(); setTool('select'); renderProps(); CFL.editLabel(); return;
+    }
+    if (dr.kind === 'conn') {
+      const tgt = CFL.nodeAt(p, typeof dr.from === 'string' ? dr.from : null), end = tgt ? tgt.id : snapH(p);
+      const fromPt = typeof dr.from === 'string' ? null : dr.from;
+      if (!tgt && fromPt && Math.hypot(end.x - fromPt.x, end.y - fromPt.y) < .5) { draw(); return; }
+      if (!tgt && !fromPt) { const n = CFL.find(dr.from); if (p.x > n.x && p.x < n.x + n.w && p.y > n.y && p.y < n.y + n.h) { draw(); return; } }
+      const c = FC(dr.from, end, ''); ed.d.c.push(c); ed.sel = c.id; commit(); renderProps(); return;
+    }
+    if (dr.kind === 'cend') {
+      const c = CFL.find(ed.sel), other = c[dr.k === 'a' ? 'b' : 'a'], tgt = CFL.nodeAt(p, typeof other === 'string' ? other : null);
+      c[dr.k] = tgt ? tgt.id : snapH(p); commit(); renderProps();
+    }
+  },
+  dbl(e, p) {
+    const n = CFL.nodeAt(p);
+    if (n) { setSel(n.id); CFL.editLabel(); return; }
+    const hitC = e.target.closest?.('[data-c]')?.dataset.c; if (hitC) { setSel(hitC); CFL.editLabel(); return; }
+    const s = snapH(p), t = CFL.add('text', s.x - 1.5, s.y - .5); ed.sel = t.id; commit(); setTool('select'); renderProps(); CFL.editLabel();
+  },
+  dragOver(p) { if (!p) { ed.preview = null; draw(); return; } const s = snapH(p), [w, h] = FS[ed.tool].size, pv = clone(ed.d); pv.n.push({ id: '__new', s: ed.tool, x: s.x - w / 2, y: s.y - h / 2, w, h, label: '', fill: '', stroke: '', dash: true }); ed.preview = pv; draw(); },
+  drop(t, p) { ed.preview = null; const s = snapH(p), [w, h] = FS[t].size, n = CFL.add(t, s.x - w / 2, s.y - h / 2); ed.sel = n.id; commit(); setTool('select'); renderProps(); CFL.editLabel(); },
+  onKey(e) {
+    const s = ed.sel && CFL.find(ed.sel), mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'd' && s && s.s) { const n = { ...clone(s), id: uid(), x: s.x + 1, y: s.y + 1 }; ed.d.n.push(n); ed.sel = n.id; commit(); renderProps(); return true; }
+    if (!mod && s && s.s && e.key.startsWith('Arrow')) { const st = e.shiftKey ? 1 : .5, k = e.key; s.x += k === 'ArrowLeft' ? -st : k === 'ArrowRight' ? st : 0; s.y += k === 'ArrowUp' ? -st : k === 'ArrowDown' ? st : 0; commit(); return true; }
+    if (!mod && s && (e.key === 'Enter' || e.key === 'F2')) { CFL.editLabel(); return true; }
+    return false;
+  },
+  props() {
+    const d = ed.d, s = ed.sel && CFL.find(ed.sel);
+    const sw = (key, list, cur) => `<div class="chips swatches">${list.map(c => `<button data-${key}="${c || 'auto'}" aria-pressed="${(cur || '') === c}" title="${c === '' ? 'Automatic' : c === 'none' ? 'None' : c}" style="${c && c !== 'none' ? `background:${c}` : ''}">${c === '' ? 'A' : c === 'none' ? '∅' : ''}</button>`).join('')}</div>`;
+    const lab = `<textarea class="field" data-k="label" rows="2" spellcheck="false" placeholder="Text, with maths between $ $" aria-label="Label">${esc(s?.label || '')}</textarea>
+      <div class="chips">${['$x$', '$G(s)$', '$\\Sigma$', '$\\int f\\,dx$', 'yes', 'no'].map(v => `<button data-ins="${esc(v)}" title="Insert ${esc(v)}">${v.startsWith('$') ? H.tex(v.slice(1, -1), false) : esc(v)}</button>`).join('')}</div>
+      <div class="hint">Write text; put formulas between <b>$ $</b>. Press <b>Enter</b> for a new line.</div>`;
+    if (!s) return `<div class="sec"><h4>How to draw</h4><div class="hint">Drag a shape onto the grid. Select it to see blue dots: drag one onto another shape to connect them. Arrows stay attached when you move shapes. Labels are text with maths between $ $.</div></div>${examplesHTML('flow')}${isEmpty(d) ? '' : '<div class="sec"><button class="btn sm outline danger" data-p="clear">Clear the diagram</button></div>'}`;
+    if (s.s) return `<div class="sec"><h4>Text</h4>${lab}</div>
+      <div class="sec"><h4>Shape</h4><div class="tgrid">${Object.entries(FS).map(([k, f]) => `<button data-fs="${k}" aria-pressed="${s.s === k}" title="${f.n}">${shapeIcon(k)}<span>${f.n.split(' ')[0]}</span></button>`).join('')}</div></div>
+      <div class="sec"><h4>Fill</h4>${sw('fill', FILLS, s.fill)}</div>
+      <div class="sec"><h4>Border</h4>${sw('stroke', STROKES, s.stroke)}<div class="seg"><button data-dash="0" aria-pressed="${!s.dash}">Solid</button><button data-dash="1" aria-pressed="${!!s.dash}">Dashed</button></div></div>
+      <div class="sec"><div class="tb"><button class="btn sm outline" data-p="dup">Duplicate</button><button class="btn sm outline" data-p="front">To front</button><button class="btn sm outline" data-p="back">To back</button><button class="btn sm outline danger" data-p="del">${H.icon('trash')}Delete</button></div></div>`;
+    return `<div class="sec"><h4>Label</h4>${lab}</div>
+      <div class="sec"><h4>Arrow</h4><div class="seg wide">${[['none', '—'], ['end', '→'], ['both', '↔'], ['start', '←']].map(([k, v]) => `<button data-head="${k}" aria-pressed="${(s.head || 'end') === k}" title="${k}">${v}</button>`).join('')}</div>
+        <div class="seg wide"><button data-route="ortho" aria-pressed="${s.route !== 'straight'}">Right angles</button><button data-route="straight" aria-pressed="${s.route === 'straight'}">Straight</button></div>
+        <div class="seg wide"><button data-dash="0" aria-pressed="${!s.dash}">Solid</button><button data-dash="1" aria-pressed="${!!s.dash}">Dashed</button></div></div>
+      <div class="sec"><h4>Colour</h4>${sw('color', STROKES.slice(0, -1), s.color)}</div>
+      <div class="sec"><div class="tb"><button class="btn sm outline" data-p="rev">Reverse</button><button class="btn sm outline danger" data-p="del">${H.icon('trash')}Delete</button></div><div class="hint">Drag the round ends to attach the arrow to another shape.</div></div>`;
+  },
+  propClick(b) {
+    const d = ed.d, s = ed.sel && CFL.find(ed.sel), D = b.dataset;
+    if (D.ex != null) return loadExample(+D.ex);
+    if (D.p === 'clear') { d.n = []; d.c = []; ed.sel = null; commit(); renderProps(); return; }
+    if (!s) return;
+    if (D.ins != null) { const ta = ed.win.querySelector('.dprops textarea[data-k=label]'); const a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a; ta.value = ta.value.slice(0, a) + D.ins + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + D.ins.length; CFL.propInput(ta); commit(); return; }
+    if (D.p === 'del') { CFL.remove(s.id); ed.sel = null; commit(); renderProps(); return; }
+    if (D.p === 'dup') { const n = { ...clone(s), id: uid(), x: s.x + 1, y: s.y + 1 }; d.n.push(n); ed.sel = n.id; }
+    else if (D.p === 'front') { d.n = d.n.filter(n => n !== s); d.n.push(s); }
+    else if (D.p === 'back') { d.n = d.n.filter(n => n !== s); d.n.unshift(s); }
+    else if (D.p === 'rev') { [s.a, s.b] = [s.b, s.a]; }
+    else if (D.fs) { s.s = D.fs; grow(s); }
+    else if (D.fill) s.fill = D.fill === 'auto' ? '' : D.fill;
+    else if (D.stroke) s.stroke = D.stroke === 'auto' ? '' : D.stroke;
+    else if (D.color) s.color = D.color === 'auto' ? '' : D.color;
+    else if (D.dash) s.dash = D.dash === '1';
+    else if (D.head) s.head = D.head;
+    else if (D.route) s.route = D.route;
+    else return;
+    commit(); renderProps();
+  },
+  propInput(t) {
+    const s = ed.sel && CFL.find(ed.sel); if (!s || t.dataset.k !== 'label') return;
+    if (s.s && ed.gb?.id !== s.id) ed.gb = { id: s.id, x: s.x, y: s.y, w: s.w, h: s.h };
+    s.label = t.value; if (s.s) grow(s, ed.gb); draw();
+    clearTimeout(ed.ct); ed.ct = setTimeout(commit, 400);
+  },
+};
+const CTRL = { feynman: CF, circuit: CC, quantum: CQ, flow: CFL };
 
 window.SymvoloDiagrams = {
   init(h) { H = h; if (!document.getElementById('dia-css')) { const s = document.createElement('style'); s.id = 'dia-css'; s.textContent = CSS; document.head.append(s); } },
