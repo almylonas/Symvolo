@@ -124,12 +124,14 @@ function renderFeynman(d, o) {
     const side = e.side || 1, nx = m.ty * side, ny = -m.tx * side, amp = ty.line === 'photon' || ty.line === 'gluon' ? .16 : .06;
     if (e.label) labels.push(lab(m.x + nx * (amp + .16), m.y + ny * (amp + .16), e.label, nx, ny));
     if (e.mom) {
-      const off = -(amp + .3), pts = [];
-      for (let i = 0; i <= 16; i++) { const q = c.at(c.L * (.3 + .4 * i / 16)); pts.push({ x: q.x + q.ty * side * off, y: q.y - q.tx * side * off }); }
-      const q = c.at(c.L * .7);
-      svg.push(line(P(pts.slice(0, -2)), col, { w: SW * .8 }), arrowHead(pts.at(-1).x - q.tx * .08, pts.at(-1).y - q.ty * .08, q.tx, q.ty, col, .8));
-      labels.push(lab(m.x - nx * (amp + .48), m.y - ny * (amp + .48), e.mom, -nx, -ny));
-      bb.add(m.x - nx * (amp + .4), m.y - ny * (amp + .4));
+      // the momentum goes on the side opposite the label, unless the line says which side (momSide)
+      const ms = e.momSide || -side, off = amp + .3, pts = [], mnx = m.ty * ms, mny = -m.tx * ms;
+      for (let i = 0; i <= 16; i++) { const q = c.at(c.L * (.3 + .4 * i / 16)); pts.push({ x: q.x + q.ty * ms * off, y: q.y - q.tx * ms * off }); }
+      // momentum arrow along the line, or against it (momRev) for flows opposite to the drawing direction
+      const rv = !!e.momRev, q = c.at(c.L * (rv ? .3 : .7)), sg = rv ? -1 : 1, ps = rv ? pts.slice().reverse() : pts;
+      svg.push(line(P(ps.slice(0, -2)), col, { w: SW * .8 }), arrowHead(ps.at(-1).x - sg * q.tx * .08, ps.at(-1).y - sg * q.ty * .08, sg * q.tx, sg * q.ty, col, .8));
+      labels.push(lab(m.x + mnx * (amp + .48), m.y + mny * (amp + .48), e.mom, mnx, mny));
+      bb.add(m.x + mnx * (amp + .4), m.y + mny * (amp + .4));
     }
     for (let i = 0; i <= 8; i++) { const q = c.at(c.L * i / 8); bb.add(q.x, q.y, amp + .05); }
     if (o.edit) {
@@ -180,7 +182,7 @@ function latexFeynman(d) {
       const ty = FT[e.t] || FT.plain, opt = [ty.tz], side = e.side || 1;
       if (e.bend) opt.push(`bend ${e.bend > 0 ? 'left' : 'right'}=${Math.abs(Math.round(e.bend))}`);
       if (e.label) opt.push(`edge label${side > 0 ? '' : "'"}={\\(${e.label}\\)}`);
-      if (e.mom) opt.push(`momentum${side > 0 ? "'" : ''}={\\(${e.mom}\\)}`);
+      if (e.mom) opt.push(`${e.momRev ? 'reversed ' : ''}momentum${(e.momSide || -side) < 0 ? "'" : ''}={\\(${e.mom}\\)}`);
       out.push(`    (${ids.get(e.a)}) -- [${opt.join(', ')}] (${ids.get(e.b)})${i < es.length - 1 ? ',' : ''}`);
     });
     out.push('  };');
@@ -824,7 +826,7 @@ function startEditor(d, isNew) {
   ed.win.innerHTML = `<div class="dhd"><h2>${ICON[d.type]}<span class="tn">${T.name}</span></h2><span style="flex:1"></span>
       <button class="ibtn" data-d="undo" aria-label="Undo" title="Undo (Ctrl+Z)">${H.icon('undo')}</button>
       <button class="ibtn" data-d="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">${H.icon('redo')}</button>
-      ${d.type === 'circuit' ? `<button class="btn sm outline" data-d="eq" title="Kirchhoff equations, node voltages and transfer function">${H.icon('sigma')}<span class="lbl-wide">Equations</span></button>` : d.type === 'quantum' ? `<button class="btn sm outline" data-d="eq" title="Final state, probabilities and circuit matrix">${H.icon('sigma')}<span class="lbl-wide">State &amp; matrix</span></button>` : ''}
+      ${d.type === 'circuit' ? `<button class="btn sm outline" data-d="eq" title="Kirchhoff equations, node voltages and transfer function">${H.icon('sigma')}<span class="lbl-wide">Equations</span></button>` : d.type === 'quantum' ? `<button class="btn sm outline" data-d="eq" title="Final state, probabilities and circuit matrix">${H.icon('sigma')}<span class="lbl-wide">State &amp; matrix</span></button>` : d.type === 'feynman' ? `<button class="btn sm outline" data-d="eq" title="Amplitude from the Feynman rules, with momenta routed through the diagram">${H.icon('sigma')}<span class="lbl-wide">Amplitude</span></button>` : ''}
       <button class="btn sm outline" data-d="latex" aria-pressed="false">${H.icon('tex')}<span class="lbl-wide">LaTeX</span></button>
       <button class="btn sm" data-d="cancel">Cancel</button>
       <button class="btn sm primary" data-d="done">${H.icon('check')}<span>${ed.isNew ? 'Add<span class="lbl-wide"> to workspace</span>' : 'Save'}</span></button></div>
