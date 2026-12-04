@@ -208,7 +208,7 @@ const CT = {
   A:    { n: 'Ammeter',        len: 1.1, h: .55, tz: 'ammeter', k: 'a' },
   Vm:   { n: 'Voltmeter',      len: 1.1, h: .55, tz: 'voltmeter', k: 'v' },
 };
-const CPT = { ground: { n: 'Ground', tz: 'ground', k: 'g' }, dot: { n: 'Junction', tz: 'circ', k: 'j' }, term: { n: 'Terminal', tz: 'ocirc', k: 't' } };
+const CPT = { ground: { n: 'Ground', tz: 'ground', k: 'g' }, dot: { n: 'Junction', tz: 'circ', k: 'j' }, term: { n: 'Terminal', tz: 'ocirc', k: 't' }, label: { n: 'Label', tz: null, k: 'q' } };
 // symbol in its own frame: centred at 0, running along +x, stroke width sw
 function sym(t, style, col, bg, sw) {
   const L = (d, w = sw, cap = 'round') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${r3(w)}" stroke-linecap="${cap}" stroke-linejoin="round"/>`;
@@ -263,8 +263,8 @@ function elLabels(e) {
 }
 function ptLabel(p) {
   if (!p.label) return null;
-  const a = (p.lpos == null || p.lpos === 'auto' ? (p.t === 'ground' ? 0 : 180) : +p.lpos) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a);
-  const dist = p.t === 'ground' ? .55 : .2, cy = p.t === 'ground' ? p.y + .35 : p.y;
+  const a = (p.lpos == null || p.lpos === 'auto' ? (p.t === 'ground' ? 0 : p.t === 'label' ? 45 : 180) : +p.lpos) * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a);
+  const dist = p.t === 'ground' ? .55 : p.t === 'label' ? .14 : .2, cy = p.t === 'ground' ? p.y + .35 : p.y;
   return lab(p.x + ux * dist, cy + uy * (p.t === 'ground' ? .3 : dist), p.label, ux, uy);
 }
 function renderCircuit(d, o) {
@@ -294,6 +294,7 @@ function renderCircuit(d, o) {
     const col = o.sel === p.id ? o.accent : o.ink;
     if (p.t === 'ground') { svg.push(line(`M${p.x} ${p.y}V${p.y + .3}M${p.x - .32} ${p.y + .3}H${p.x + .32}M${p.x - .2} ${p.y + .42}H${p.x + .2}M${p.x - .08} ${p.y + .54}H${p.x + .08}`, col)); bb.add(p.x, p.y + .3, .35); }
     else if (p.t === 'dot') { svg.push(`<circle cx="${p.x}" cy="${p.y}" r=".1" fill="${col}"/>`); bb.add(p.x, p.y, .1); }
+    else if (p.t === 'label') { if (o.edit) svg.push(`<circle cx="${p.x}" cy="${p.y}" r=".07" fill="${o.sel === p.id ? o.accent : o.faint}"/>`); bb.add(p.x, p.y); }
     else { svg.push(`<circle cx="${p.x}" cy="${p.y}" r=".11" fill="${o.bg}" stroke="${col}" stroke-width="${SW}"/>`); bb.add(p.x, p.y, .12); }
     const l = ptLabel(p); if (l) labels.push(l);
     if (o.edit) {
@@ -315,7 +316,7 @@ function latexCircuit(d) {
     out.push(`  \\draw ${tz(p.x, p.y, o)} to[${name}] ${tz(q.x, q.y, o)};`);
   }
   for (const j of junctions(d)) out.push(`  \\draw ${tz(j.x, j.y, o)} node[circ]{};`);
-  for (const p of d.pt) out.push(`  \\draw ${tz(p.x, p.y, o)} node[${CPT[p.t].tz}]{};`);
+  for (const p of d.pt) if (CPT[p.t].tz) out.push(`  \\draw ${tz(p.x, p.y, o)} node[${CPT[p.t].tz}]{};`);
   const labels = [...d.el.flatMap(elLabels), ...d.pt.map(ptLabel).filter(Boolean)];
   for (const e of d.el) for (const l of elLabels(e)) if (l.arrow) { const a = l.arrow; out.push(`  \\draw[-{Latex[length=1.8mm]}] ${tz(a.x - a.tx * .2, a.y - a.ty * .2, o)} -- ${tz(a.x + a.tx * .15, a.y + a.ty * .15, o)};`); }
   for (const l of labels) out.push(`  \\node[anchor=${anchorOf(l)}, inner sep=1pt] at ${tz(l.x, l.y, o)} {$${l.t}$};`);
@@ -774,6 +775,7 @@ function feynIcon(t) {
   return `<svg viewBox="0 0 3 1">${renderFeynman(d, pal).svg}</svg>`;
 }
 function circIcon(t) {
+  if (t === 'label') return '<svg viewBox="0 0 3 1.1"><text x="1.5" y=".82" font-size=".78" text-anchor="middle" font-style="italic" font-family="KaTeX_Math,serif" fill="currentColor">v₁</text></svg>';
   if (CPT[t]) { const d = { type: 'circuit', el: [], pt: [{ id: 'p', t, x: 1.5, y: t === 'ground' ? .25 : .55, label: '' }] }; return `<svg viewBox="0 0 3 1.1">${renderCircuit(d, pal).svg.replace(/r="\.1(1)?"/g, 'r=".14"')}</svg>`; }
   const len = CT[t].len ? Math.max(1.9, CT[t].len + .5) : 1.9, d = { type: 'circuit', rstyle: 'american', el: [{ id: 'e', t, a: { x: 1.5 - len / 2, y: .6 }, b: { x: 1.5 + len / 2, y: .6 }, label: '' }], pt: [] };
   const sc = Math.min(1, 2.9 / (len + .2));
@@ -822,6 +824,7 @@ function startEditor(d, isNew) {
   ed.win.innerHTML = `<div class="dhd"><h2>${ICON[d.type]}<span class="tn">${T.name}</span></h2><span style="flex:1"></span>
       <button class="ibtn" data-d="undo" aria-label="Undo" title="Undo (Ctrl+Z)">${H.icon('undo')}</button>
       <button class="ibtn" data-d="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">${H.icon('redo')}</button>
+      ${d.type === 'circuit' ? `<button class="btn sm outline" data-d="eq" title="Kirchhoff equations, node voltages and transfer function">${H.icon('sigma')}<span class="lbl-wide">Equations</span></button>` : ''}
       <button class="btn sm outline" data-d="latex" aria-pressed="false">${H.icon('tex')}<span class="lbl-wide">LaTeX</span></button>
       <button class="btn sm" data-d="cancel">Cancel</button>
       <button class="btn sm primary" data-d="done">${H.icon('check')}<span>${ed.isNew ? 'Add<span class="lbl-wide"> to workspace</span>' : 'Save'}</span></button></div>
@@ -923,7 +926,7 @@ function onClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.d;
   if (a === 'cancel') { if (ed.changed && !ed.discarding) { ed.discarding = true; b.textContent = 'Discard changes?'; b.classList.add('danger'); return; } return close(); }
-  if (a === 'done') { const d = clone(ed.d); const cb = ed.opts.onDone; close(); if (!isEmpty(d)) cb?.(d); else H.toast('The diagram is empty — nothing was added'); return; }
+  if (a === 'done' || a === 'eq') { const d = clone(ed.d); const cb = ed.opts.onDone; close(); if (!isEmpty(d)) cb?.(d, { equations: a === 'eq' }); else H.toast('The diagram is empty — nothing was added'); return; }
   if (a === 'undo') return undo();
   if (a === 'redo') return redo();
   if (a === 'latex') { const t = ed.win.querySelector('.dtex'); t.hidden = !t.hidden; b.setAttribute('aria-pressed', !t.hidden); draw(); return; }
@@ -1106,7 +1109,7 @@ const CF = {
 /* ---------- circuit controller ---------- */
 const CC = {
   emptyHint: () => `<div><b>Pick a component and drag it between two crosses.</b><br>Wires turn corners for you. Drop ground, junctions and terminals with a click.<br>Or start from an example on the right.</div>`,
-  hint: t => t === 'select' ? '<span>Drag a part to move it — connected wires stretch along. Drag the round ends of a selected part to resize it.</span><kbd>Del</kbd><span>removes</span>' : t === 'erase' ? '<span>Click a part to remove it.</span>' : CPT[t] ? `<span>Click a cross to place a <b>${CPT[t].n.toLowerCase()}</b>.</span>` : t === 'wire' ? '<span>Drag from point to point. If the points are not in line, the wire turns a right angle; hold <kbd>Shift</kbd> for a straight diagonal.</span>' : `<span>Drag between two crosses to place a <b>${CT[t].n.toLowerCase()}</b>, or drag it from the list onto the grid.</span>`,
+  hint: t => t === 'label' ? '<span>Click to put a label anywhere, for example a node name like <b>v₁</b>.</span>' : t === 'select' ? '<span>Drag a part to move it — connected wires stretch along. Drag the round ends of a selected part to resize it.</span><kbd>Del</kbd><span>removes</span>' : t === 'erase' ? '<span>Click a part to remove it.</span>' : CPT[t] ? `<span>Click a cross to place a <b>${CPT[t].n.toLowerCase()}</b>.</span>` : t === 'wire' ? '<span>Drag from point to point. If the points are not in line, the wire turns a right angle; hold <kbd>Shift</kbd> for a straight diagonal.</span>' : `<span>Drag between two crosses to place a <b>${CT[t].n.toLowerCase()}</b>, or drag it from the list onto the grid.</span>`,
   palette: () => `<button class="dpi" data-t="select"><span class="ico">${ICON.select}</span><span class="nm">Select &amp; move</span><kbd>V</kbd></button>
     <div class="lbl">Components</div><div class="dpgrid">${Object.entries(CT).map(([k, t]) => `<button class="dpi" data-t="${k}" title="${t.n} (${t.k.toUpperCase()})"><span class="ico">${circIcon(k)}</span><span class="nm">${t.n}</span><kbd>${t.k.toUpperCase()}</kbd></button>`).join('')}</div>
     <div class="lbl">Points</div><div class="dpgrid">${Object.entries(CPT).map(([k, t]) => `<button class="dpi" data-t="${k}" title="${t.n} (${t.k.toUpperCase()})"><span class="ico">${circIcon(k)}</span><span class="nm">${t.n}</span><kbd>${t.k.toUpperCase()}</kbd></button>`).join('')}</div>
