@@ -827,7 +827,7 @@ function renderInspector(){
   } else if (b.kind === 'diagram') {
     const lx = SD.latex(b.dia);
     h += `<div class="sec"><h4>${esc(SD.name(b.dia))}</h4>
-      <button class="btn primary" data-i="dedit">${icon('pen')}Edit diagram</button>${b.dia.type === 'circuit' ? `<button class="btn outline" data-i="deq">${icon('sigma')}Equations</button>` : ''}
+      <button class="btn primary" data-i="dedit">${icon('pen')}Edit diagram</button>${b.dia.type === 'circuit' ? `<button class="btn outline" data-i="deq">${icon('sigma')}Equations</button>` : b.dia.type === 'quantum' ? `<button class="btn outline" data-i="deq">${icon('sigma')}State &amp; matrix</button>` : ''}
       <div class="hint">Double-click the diagram to open the editor. Drag the corner handle to scale it.</div></div>
       <div class="sec"><h4>LaTeX</h4><textarea class="code" readonly style="min-height:110px;font-size:12px" aria-label="LaTeX source of the diagram">${esc(lx.code)}</textarea>
       <div class="tb"><button class="btn sm outline" data-i="dcopy">${icon('copy')}Copy LaTeX</button></div>
@@ -1648,7 +1648,7 @@ function toTex(figs = null){
 \\usepackage{amsmath,amssymb,mathtools}
 \\usepackage{parskip}
 \\usepackage{enumitem}${colors ? '\n\\usepackage{xcolor}' : ''}${figs?.length ? '\n\\usepackage{graphicx}' : ''}
-\\usepackage{hyperref}${pkgs.size ? '\n' + SD.preamble(pkgs) : ''}
+\\usepackage{hyperref}${pkgs.size ? '\n' + SD.preamble(pkgs) : ''}${/\\(ket|bra)\b/.test(body) ? '\n\\providecommand{\\ket}[1]{\\left|#1\\right\\rangle}\n\\providecommand{\\bra}[1]{\\left\\langle#1\\right|}' : ''}
 
 \\title{${inlTex(docTitle(d))}}
 \\author{${inlTex(pdfOpt.author || '')}}
@@ -1874,6 +1874,7 @@ function namedCircuit(dia, r){
   return d;
 }
 async function openEquations(b){
+  if (b?.dia?.type === 'quantum') return openQuantum(b);
   if (!b || b.dia?.type !== 'circuit') return;
   if (!window.SymvoloCircuitEq) await loadScript('js/circuit-eq.js');
   const EQ = window.SymvoloCircuitEq; if (!EQ) { toast('The circuit solver could not load'); return; }
@@ -1923,6 +1924,37 @@ async function openEquations(b){
   m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (o === 'out') st.outSet = true; if (o === 'src') st.srcSet = true; if (o !== 'names') run(); };
   run();
 }
+/* ---------- quantum circuit → state and matrix ---------- */
+async function openQuantum(b){
+  if (!window.SymvoloQuantum) await loadScript('js/quantum-state.js');
+  const QS = window.SymvoloQuantum; if (!QS) { toast('The quantum simulator could not load'); return; }
+  const st = { input: true, final: true, steps: false, prob: true, matrix: true };
+  let res = null;
+  const cs = getComputedStyle(root), col = { ink: cs.getPropertyValue('--fg').trim() || '#14161b', bg: cs.getPropertyValue('--panel-2').trim() || '#f4f5f7' };
+  const opts = [['input', 'Input state'], ['final', 'Final state, split into unentangled qubits'], ['steps', 'State after each step'], ['prob', 'Measurement probabilities'], ['matrix', 'Circuit matrix (up to 4 qubits)']];
+  openModal(`<div class="mh"><h2 class="grow">${icon('sigma')}Quantum state and matrix</h2><button class="ibtn" data-c="x" aria-label="Close">${icon('x')}</button></div>
+    <div class="eqg"><div class="eqdia" aria-label="The quantum circuit">${SD.html(b.dia, col)}</div>
+      <div class="eqside"><div class="eqchk"><h4>Include</h4>${opts.map(([k, n]) => `<label class="check"><input type="checkbox" data-o="${k}" ${st[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+        <p class="hint">Exact results: ${tex('\\tfrac{1}{\\sqrt2}', false)} stays a root, angles such as ${tex('\\theta', false)} stay symbolic and inputs like ${tex('\\ket{\\psi}', false)} become ${tex('\\alpha\\ket0+\\beta\\ket1', false)}. Wire labels set the input states.</p></div></div>
+    <div class="eqres" aria-live="polite"></div>
+    <div class="mf"><button class="btn outline" data-c="copy">${icon('copy')}Copy LaTeX</button><button class="btn primary" data-c="add">${icon('check')}Add to workspace</button></div>`, 'eq', true);
+  const m = $('#modal');
+  function run(){
+    try { res = QS.analyze(b.dia, st); } catch (e) { res = { error: e.message }; }
+    m.querySelector('[data-c=add]').disabled = !!res.error || !res.sections.length;
+    m.querySelector('.eqres').innerHTML = res.error ? `<div class="eqerr">${inlineHtml(res.error)}</div>`
+      : (res.warnings.length ? `<ul class="eqwarn">${res.warnings.map(w => `<li>${inlineHtml(w)}</li>`).join('')}</ul>` : '')
+        + (res.sections.map(sec => `<section><h4>${inlineHtml(sec.title)}</h4><div class="eqm">${tex(sec.tex, true)}</div></section>`).join('') || '<p class="hint">Nothing selected.</p>');
+  }
+  m.onclick = e => {
+    const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
+    if (c === 'x') closeModal();
+    else if (c === 'copy') { const txt = res.sections.map(sec => `% ${sec.title.replace(/\$/g, '')}\n${/\\begin\{aligned\}/.test(sec.tex) ? sec.tex.replace('\\begin{aligned}', '\\begin{align*}').replace('\\end{aligned}', '\\end{align*}') : `\\[\n${sec.tex}\n\\]`}`).join('\n\n'); navigator.clipboard?.writeText(txt).then(() => toast('LaTeX copied'), () => showText('Quantum state', txt, 'Copy the LaTeX below.')); }
+    else if (c === 'add') { insertEquations(b, res, false); closeModal(); }
+  };
+  m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.checked; run(); };
+  run();
+}
 function insertEquations(b, res, names){
   const cur = blk(b.id); if (!cur) return;
   if (names) { cur.dia = namedCircuit(cur.dia, res); drawBlock(cur); }
@@ -1938,7 +1970,7 @@ function insertEquations(b, res, names){
   const hits = dx => box(dx).some(a => others.some(q => a.x0 < q.x1 + G && a.x1 > q.x0 - G && a.y0 < q.y1 + G && a.y1 > q.y0 - G));
   let dx = 0; while (hits(dx) && dx < G * 200) dx += G * 2;
   if (dx) made.forEach(o => { o.x += dx; drawBlock(o); });
-  commit(); setSel(made.map(o => o.id)); renderInspector(); toast('Equations added next to the circuit'); ensureVisible(made[0]);
+  commit(); setSel(made.map(o => o.id)); renderInspector(); toast(cur.dia.type === 'quantum' ? 'Results added next to the circuit' : 'Equations added next to the circuit'); ensureVisible(made[0]);
 }
 
 /* ---------- landing ---------- */
