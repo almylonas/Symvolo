@@ -256,6 +256,17 @@ input[type=range]{accent-color:var(--accent);flex:1}
 .llist ul,.llist ol{margin:0;padding-left:28px;list-style:none}.llist li{margin:0 0 3px;position:relative}
 .llist .lm{position:absolute;right:calc(100% + .55em);top:0;white-space:nowrap}
 .lfig img{display:block;max-width:72%;max-height:440px;margin:4px auto 6px;border:1px solid #ddd}
+.eqg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin:10px 0 12px}
+.eqdia{border-radius:12px;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;padding:14px;overflow:auto;font-size:15px;min-height:180px;max-height:300px}
+.eqside{display:flex;flex-direction:column;gap:14px}.eqside h4{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.eqchk{display:flex;flex-direction:column;gap:7px}.eqchk label.check{font-size:14px;display:flex;gap:8px;align-items:center}
+.eqtf{gap:6px;padding-left:26px;font-size:13.5px;color:var(--muted)}.eqtf select{height:32px;width:auto;min-width:0;flex:1;font-size:13.5px}
+.eqres{max-height:min(46vh,420px);overflow:auto;border-top:1px solid var(--line);padding-top:10px;margin-bottom:12px}
+.eqres section{margin:0 0 12px}.eqres h4{margin:0 0 4px;font-size:13px;font-weight:600}
+.eqm{overflow-x:auto;padding:2px 0}.eqm .katex-display{margin:.3em 0;text-align:left}
+.eqwarn{margin:0 0 10px;padding:8px 12px 8px 28px;border-radius:9px;background:var(--accent-soft);font-size:13px;color:var(--fg)}
+.eqerr{padding:12px;border-radius:9px;background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--fg);font-size:14px}
+@media (max-width:760px){.eqg{grid-template-columns:1fr}}
 .ldia{display:flex;justify-content:center;font-size:17px;padding:6px 0 16px}
 .lpage code{font-family:KaTeX_Typewriter,"Courier New",monospace;font-size:.92em}
 .lpage mark{background:none;font-style:italic}
@@ -816,7 +827,7 @@ function renderInspector(){
   } else if (b.kind === 'diagram') {
     const lx = SD.latex(b.dia);
     h += `<div class="sec"><h4>${esc(SD.name(b.dia))}</h4>
-      <button class="btn primary" data-i="dedit">${icon('pen')}Edit diagram</button>
+      <button class="btn primary" data-i="dedit">${icon('pen')}Edit diagram</button>${b.dia.type === 'circuit' ? `<button class="btn outline" data-i="deq">${icon('sigma')}Equations</button>` : ''}
       <div class="hint">Double-click the diagram to open the editor. Drag the corner handle to scale it.</div></div>
       <div class="sec"><h4>LaTeX</h4><textarea class="code" readonly style="min-height:110px;font-size:12px" aria-label="LaTeX source of the diagram">${esc(lx.code)}</textarea>
       <div class="tb"><button class="btn sm outline" data-i="dcopy">${icon('copy')}Copy LaTeX</button></div>
@@ -961,6 +972,7 @@ $('#insp').addEventListener('click', e => {
   if (a === 'ok') { all(b => { b.unsure = false; delete b.note; }); renderInspector(); return; }
   if (a === 'draw') { openPad({ kind: 'replace', id: list[0].id }); return; }
   if (a === 'dedit') { editDiagram(list[0]); return; }
+  if (a === 'deq') { openEquations(list[0]); return; }
   if (a === 'dcopy') { const c = SD.latex(list[0].dia).code; navigator.clipboard?.writeText(c).then(() => toast('LaTeX copied'), () => showText('LaTeX', c, 'Copy the code below.')); return; }
   if (a === 'kbd') { try { const mf = document.querySelector('.mfmain'); mf.focus(); window.mathVirtualKeyboard.show(); } catch {} return; }
   if (a === 'reconvert') { const b = list[0]; openImport([dataURLtoFile(b.src, 'photo.jpg')], { keepPhoto: false, near: b }); return; }
@@ -1822,9 +1834,10 @@ const SD = window.SymvoloDiagrams;
 SD.init({ tex, esc, icon, toast, loadMathLive, inline: inlineHtml, inlineTex: inlTex });
 function newDiagram(){
   closePop();
-  SD.open(null, { isNew: true, onDone: d => {
+  SD.open(null, { isNew: true, onDone: (d, flags) => {
     const r = stage.getBoundingClientRect(), p = toWorld(r.width * .36, r.height * .28);
     const b = addBlock('diagram', p.x, p.y, '', { dia: d, size: 1.25 }); placeFree(b); commit(); setSel([b.id]); setTool('select'); ensureVisible(b);
+    if (flags?.equations) openEquations(b);
   } });
 }
 // move a new block to the nearest spot where it does not cover other blocks
@@ -1848,7 +1861,84 @@ function ensureVisible(b){
 }
 function editDiagram(b){
   if (!b || b.kind !== 'diagram') return;
-  SD.open(b.dia, { onDone: d => { const cur = blk(b.id); if (!cur) return; cur.dia = d; drawBlock(cur); commit(); renderInspector(); } });
+  SD.open(b.dia, { onDone: (d, flags) => { const cur = blk(b.id); if (!cur) return; cur.dia = d; drawBlock(cur); commit(); renderInspector(); if (flags?.equations) openEquations(cur); } });
+}
+
+/* ---------- circuit → equations ---------- */
+// node names and part names written onto the circuit, so the drawing and the equations agree
+function namedCircuit(dia, r){
+  const d = structuredClone(dia);
+  for (const e of d.el) if (r.named[e.id]) e.label = r.named[e.id];
+  d.pt = d.pt.filter(p => !p.node);
+  for (const n of r.nodes) if (!n.labelled) d.pt.push({ id: 'n' + Math.random().toString(36).slice(2, 8), t: 'label', x: n.x, y: n.y, label: n.name, lpos: 45, node: true });
+  return d;
+}
+async function openEquations(b){
+  if (!b || b.dia?.type !== 'circuit') return;
+  if (!window.SymvoloCircuitEq) await loadScript('js/circuit-eq.js');
+  const EQ = window.SymvoloCircuitEq; if (!EQ) { toast('The circuit solver could not load'); return; }
+  const st = { domain: 'time', kcl: true, sol: true, tf: true, names: true, out: null, src: null };
+  let res = null;
+  const cs = getComputedStyle(root), col = { ink: cs.getPropertyValue('--fg').trim() || '#14161b', bg: cs.getPropertyValue('--panel-2').trim() || '#f4f5f7' };
+  const plain = t => String(t).replace(/\\(?:text|mathrm|underline)\{([^{}]*)\}/g, '$1').replace(/[{}\\]/g, '').replace(/\(s\)$/, '');
+  openModal(`<div class="mh"><h2 class="grow">${icon('sigma')}Circuit equations</h2><button class="ibtn" data-c="x" aria-label="Close">${icon('x')}</button></div>
+    <div class="eqg"><div class="eqdia" aria-label="The circuit with its node names"></div>
+      <div class="eqside">
+        <div><h4>Domain</h4><div class="seg wide" role="group" aria-label="Domain">${[['time', 'Time'], ['s', 'Laplace <i>s</i>'], ['jw', 'Phasor <i>jω</i>'], ['dc', 'DC']].map(([k, n]) => `<button data-dom="${k}" aria-pressed="${st.domain === k}">${n}</button>`).join('')}</div></div>
+        <div class="eqchk"><h4>Include</h4>
+          <label class="check"><input type="checkbox" data-o="kcl" checked> Node equations (Kirchhoff's current law)</label>
+          <label class="check" data-solrow><input type="checkbox" data-o="sol" checked> Node voltages, solved</label>
+          <label class="check" data-tfrow><input type="checkbox" data-o="tf" checked> Transfer function<span data-tfx> and differential equation</span></label>
+          <div class="row eqtf"><span>from</span><select class="field" data-o="src" aria-label="Input"></select><span>to</span><select class="field" data-o="out" aria-label="Output"></select></div>
+          <label class="check"><input type="checkbox" data-o="names" checked> Write node and part names on the circuit</label></div>
+      </div></div>
+    <div class="eqres" aria-live="polite"></div>
+    <div class="mf"><button class="btn outline" data-c="copy">${icon('copy')}Copy LaTeX</button><button class="btn primary" data-c="add">${icon('check')}Add to workspace</button></div>`, 'eq', true);
+  const m = $('#modal');
+  function run(){
+    try { res = EQ.analyze(b.dia, { domain: st.domain, kcl: st.kcl, sol: st.sol, tf: st.tf, out: st.outSet ? st.out : null, src: st.srcSet ? st.src : null }); if (!st.outSet) st.out = res.out; if (!st.srcSet) st.src = res.src; }
+    catch (e) { res = { error: e.message }; }
+    m.querySelectorAll('[data-dom]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dom === st.domain));
+    m.querySelector('[data-solrow]').hidden = st.domain === 'time';
+    m.querySelector('[data-tfrow]').hidden = m.querySelector('.eqtf').hidden = st.domain === 'dc';
+    m.querySelector('[data-tfx]').hidden = st.domain !== 'time';
+    m.querySelector('.eqdia').innerHTML = SD.html(res.error ? b.dia : namedCircuit(b.dia, res), col);
+    if (!res.error) {
+      m.querySelector('[data-o=src]').innerHTML = res.sources.map(x => `<option value="${esc(x.id)}" ${x.id === st.src ? 'selected' : ''}>${esc(plain(x.tex))}</option>`).join('');
+      m.querySelector('[data-o=out]').innerHTML = res.outs.map(x => `<option value="${esc(x.base)}" ${x.base === st.out ? 'selected' : ''}>${esc(plain(x.base))}</option>`).join('');
+    }
+    m.querySelector('[data-c=add]').disabled = !!res.error || !res.sections.length;
+    m.querySelector('.eqres').innerHTML = res.error ? `<div class="eqerr">${esc(res.error)}</div>`
+      : (res.warnings.length ? `<ul class="eqwarn">${res.warnings.map(w => `<li>${inlineHtml(w)}</li>`).join('')}</ul>` : '')
+        + (res.sections.map(sec => `<section><h4>${inlineHtml(sec.title)}</h4><div class="eqm">${tex(sec.tex, true)}</div></section>`).join('') || '<p class="hint">Nothing selected.</p>');
+  }
+  m.onclick = e => {
+    const t = e.target.closest('[data-c],[data-dom]'); if (!t) return;
+    if (t.dataset.dom) { st.domain = t.dataset.dom; run(); return; }
+    const c = t.dataset.c;
+    if (c === 'x') closeModal();
+    else if (c === 'copy') { const txt = res.sections.map(sec => `% ${sec.title.replace(/\$/g, '')}\n${sec.tex.replace('\\begin{aligned}', '\\begin{align*}').replace('\\end{aligned}', '\\end{align*}')}`).join('\n\n'); navigator.clipboard?.writeText(txt).then(() => toast('LaTeX copied'), () => showText('Circuit equations', txt, 'Copy the LaTeX below.')); }
+    else if (c === 'add') { insertEquations(b, res, st.names); closeModal(); }
+  };
+  m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (o === 'out') st.outSet = true; if (o === 'src') st.srcSet = true; if (o !== 'names') run(); };
+  run();
+}
+function insertEquations(b, res, names){
+  const cur = blk(b.id); if (!cur) return;
+  if (names) { cur.dia = namedCircuit(cur.dia, res); drawBlock(cur); }
+  const el = els.get(cur.id), x = snapV(cur.x + (el ? el.offsetWidth : 300) + G * 2);
+  let y = cur.y; const made = [];
+  for (const sec of res.sections) {
+    const h = addBlock('text', x, y, `**${sec.title}**`, { w: 460 }); made.push(h); y = snapV(y + els.get(h.id).offsetHeight + G * .5);
+    const f = addBlock('math', x, y, sec.tex); made.push(f); y = snapV(y + els.get(f.id).offsetHeight + G * 1.5);
+  }
+  // move the whole group if it lands on other notes
+  const others = W().blocks.filter(o => o !== cur && !made.includes(o)).map(o => { const e = els.get(o.id); return e && { x0: o.x, y0: o.y, x1: o.x + e.offsetWidth, y1: o.y + e.offsetHeight }; }).filter(Boolean);
+  const box = dx => made.map(o => { const e = els.get(o.id); return { x0: o.x + dx, y0: o.y, x1: o.x + dx + e.offsetWidth, y1: o.y + e.offsetHeight }; });
+  const hits = dx => box(dx).some(a => others.some(q => a.x0 < q.x1 + G && a.x1 > q.x0 - G && a.y0 < q.y1 + G && a.y1 > q.y0 - G));
+  let dx = 0; while (hits(dx) && dx < G * 200) dx += G * 2;
+  if (dx) made.forEach(o => { o.x += dx; drawBlock(o); });
+  commit(); setSel(made.map(o => o.id)); renderInspector(); toast('Equations added next to the circuit'); ensureVisible(made[0]);
 }
 
 /* ---------- landing ---------- */
