@@ -824,7 +824,7 @@ function startEditor(d, isNew) {
   ed.win.innerHTML = `<div class="dhd"><h2>${ICON[d.type]}<span class="tn">${T.name}</span></h2><span style="flex:1"></span>
       <button class="ibtn" data-d="undo" aria-label="Undo" title="Undo (Ctrl+Z)">${H.icon('undo')}</button>
       <button class="ibtn" data-d="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">${H.icon('redo')}</button>
-      ${d.type === 'circuit' ? `<button class="btn sm outline" data-d="eq" title="Kirchhoff equations, node voltages and transfer function">${H.icon('sigma')}<span class="lbl-wide">Equations</span></button>` : ''}
+      ${d.type === 'circuit' ? `<button class="btn sm outline" data-d="eq" title="Kirchhoff equations, node voltages and transfer function">${H.icon('sigma')}<span class="lbl-wide">Equations</span></button>` : d.type === 'quantum' ? `<button class="btn sm outline" data-d="eq" title="Final state, probabilities and circuit matrix">${H.icon('sigma')}<span class="lbl-wide">State &amp; matrix</span></button>` : ''}
       <button class="btn sm outline" data-d="latex" aria-pressed="false">${H.icon('tex')}<span class="lbl-wide">LaTeX</span></button>
       <button class="btn sm" data-d="cancel">Cancel</button>
       <button class="btn sm primary" data-d="done">${H.icon('check')}<span>${ed.isNew ? 'Add<span class="lbl-wide"> to workspace</span>' : 'Save'}</span></button></div>
