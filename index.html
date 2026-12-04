@@ -827,7 +827,7 @@ function renderInspector(){
   } else if (b.kind === 'diagram') {
     const lx = SD.latex(b.dia);
     h += `<div class="sec"><h4>${esc(SD.name(b.dia))}</h4>
-      <button class="btn primary" data-i="dedit">${icon('pen')}Edit diagram</button>${b.dia.type === 'circuit' ? `<button class="btn outline" data-i="deq">${icon('sigma')}Equations</button>` : b.dia.type === 'quantum' ? `<button class="btn outline" data-i="deq">${icon('sigma')}State &amp; matrix</button>` : ''}
+      <button class="btn primary" data-i="dedit">${icon('pen')}Edit diagram</button>${b.dia.type === 'circuit' ? `<button class="btn outline" data-i="deq">${icon('sigma')}Equations</button>` : b.dia.type === 'quantum' ? `<button class="btn outline" data-i="deq">${icon('sigma')}State &amp; matrix</button>` : b.dia.type === 'feynman' ? `<button class="btn outline" data-i="deq">${icon('sigma')}Amplitude</button>` : ''}
       <div class="hint">Double-click the diagram to open the editor. Drag the corner handle to scale it.</div></div>
       <div class="sec"><h4>LaTeX</h4><textarea class="code" readonly style="min-height:110px;font-size:12px" aria-label="LaTeX source of the diagram">${esc(lx.code)}</textarea>
       <div class="tb"><button class="btn sm outline" data-i="dcopy">${icon('copy')}Copy LaTeX</button></div>
@@ -1875,6 +1875,7 @@ function namedCircuit(dia, r){
 }
 async function openEquations(b){
   if (b?.dia?.type === 'quantum') return openQuantum(b);
+  if (b?.dia?.type === 'feynman') return openFeynman(b);
   if (!b || b.dia?.type !== 'circuit') return;
   if (!window.SymvoloCircuitEq) await loadScript('js/circuit-eq.js');
   const EQ = window.SymvoloCircuitEq; if (!EQ) { toast('The circuit solver could not load'); return; }
@@ -1919,7 +1920,7 @@ async function openEquations(b){
     const c = t.dataset.c;
     if (c === 'x') closeModal();
     else if (c === 'copy') { const txt = res.sections.map(sec => `% ${sec.title.replace(/\$/g, '')}\n${sec.tex.replace('\\begin{aligned}', '\\begin{align*}').replace('\\end{aligned}', '\\end{align*}')}`).join('\n\n'); navigator.clipboard?.writeText(txt).then(() => toast('LaTeX copied'), () => showText('Circuit equations', txt, 'Copy the LaTeX below.')); }
-    else if (c === 'add') { insertEquations(b, res, st.names); closeModal(); }
+    else if (c === 'add') { insertEquations(b, res, st.names && (d => namedCircuit(d, res))); closeModal(); }
   };
   m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (o === 'out') st.outSet = true; if (o === 'src') st.srcSet = true; if (o !== 'names') run(); };
   run();
@@ -1955,9 +1956,46 @@ async function openQuantum(b){
   m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.checked; run(); };
   run();
 }
-function insertEquations(b, res, names){
+/* ---------- Feynman diagram → amplitude ---------- */
+async function openFeynman(b){
+  if (!window.SymvoloFeynman) await loadScript('js/feynman-amp.js');
+  const FA = window.SymvoloFeynman; if (!FA) { toast('The amplitude builder could not load'); return; }
+  const st = { time: 'right', process: true, rules: true, collected: true, moms: true };
+  let res = null;
+  const cs = getComputedStyle(root), col = { ink: cs.getPropertyValue('--fg').trim() || '#14161b', bg: cs.getPropertyValue('--panel-2').trim() || '#f4f5f7' };
+  const opts = [['process', 'Process and momentum conservation'], ['rules', 'Amplitude from the Feynman rules'], ['collected', 'Collected, with metric tensors contracted'], ['moms', 'Write the momenta on the diagram']];
+  openModal(`<div class="mh"><h2 class="grow">${icon('sigma')}Feynman amplitude</h2><button class="ibtn" data-c="x" aria-label="Close">${icon('x')}</button></div>
+    <div class="eqg"><div class="eqdia" aria-label="The diagram with its momenta"></div>
+      <div class="eqside">
+        <div><h4>Time runs</h4><div class="seg wide" role="group" aria-label="Time direction">${[['right', 'Left to right'], ['up', 'Bottom to top']].map(([k, n]) => `<button data-time="${k}" aria-pressed="${st.time === k}">${n}</button>`).join('')}</div></div>
+        <div class="eqchk"><h4>Include</h4>${opts.map(([k, n]) => `<label class="check"><input type="checkbox" data-o="${k}" ${st[k] ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+        <p class="hint">Lines leaving the diagram on the early side are incoming. Name a particle by labelling its free end (${tex('e^-', false)}, ${tex('\\mu^+', false)}, ${tex('q', false)}); a label such as ${tex('p', false)} or ${tex("k'", false)} on a line is taken as its momentum, and one on a loop line becomes the loop momentum.</p></div></div>
+    <div class="eqres" aria-live="polite"></div>
+    <div class="mf"><button class="btn outline" data-c="copy">${icon('copy')}Copy LaTeX</button><button class="btn primary" data-c="add">${icon('check')}Add to workspace</button></div>`, 'eq', true);
+  const m = $('#modal');
+  function run(){
+    try { res = FA.analyze(FA.clearAuto(b.dia), st); } catch (e) { res = { error: e.message }; }
+    m.querySelectorAll('[data-time]').forEach(x => x.setAttribute('aria-pressed', x.dataset.time === st.time));
+    m.querySelector('.eqdia').innerHTML = SD.html(res.error ? b.dia : st.moms ? FA.withMomenta(FA.clearAuto(b.dia), res.labels) : FA.clearAuto(b.dia), col);
+    m.querySelector('[data-c=add]').disabled = !!res.error || !res.sections.length;
+    m.querySelector('.eqres').innerHTML = res.error ? `<div class="eqerr">${inlineHtml(res.error)}</div>`
+      : (res.warnings.length ? `<ul class="eqwarn">${res.warnings.map(w => `<li>${inlineHtml(w)}</li>`).join('')}</ul>` : '')
+        + (res.sections.map(sec => `<section><h4>${inlineHtml(sec.title)}</h4><div class="eqm">${tex(sec.tex, true)}</div></section>`).join('') || '<p class="hint">Nothing selected.</p>');
+  }
+  m.onclick = e => {
+    const t = e.target.closest('[data-c],[data-time]'); if (!t) return;
+    if (t.dataset.time) { st.time = t.dataset.time; run(); return; }
+    const c = t.dataset.c;
+    if (c === 'x') closeModal();
+    else if (c === 'copy') { const txt = res.sections.map(sec => `% ${sec.title.replace(/\$/g, '')}\n${/\\begin\{aligned\}/.test(sec.tex) ? sec.tex.replace('\\begin{aligned}', '\\begin{align*}').replace('\\end{aligned}', '\\end{align*}') : `\\[\n${sec.tex}\n\\]`}`).join('\n\n'); navigator.clipboard?.writeText(txt).then(() => toast('LaTeX copied'), () => showText('Feynman amplitude', txt, 'Copy the LaTeX below.')); }
+    else if (c === 'add') { insertEquations(b, res, d => st.moms ? FA.withMomenta(FA.clearAuto(d), res.labels) : FA.clearAuto(d)); closeModal(); }
+  };
+  m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.checked; run(); };
+  run();
+}
+function insertEquations(b, res, relabel){
   const cur = blk(b.id); if (!cur) return;
-  if (names) { cur.dia = namedCircuit(cur.dia, res); drawBlock(cur); }
+  if (relabel) { cur.dia = relabel(cur.dia); drawBlock(cur); }
   const el = els.get(cur.id), x = snapV(cur.x + (el ? el.offsetWidth : 300) + G * 2);
   let y = cur.y; const made = [];
   for (const sec of res.sections) {
@@ -1970,7 +2008,7 @@ function insertEquations(b, res, names){
   const hits = dx => box(dx).some(a => others.some(q => a.x0 < q.x1 + G && a.x1 > q.x0 - G && a.y0 < q.y1 + G && a.y1 > q.y0 - G));
   let dx = 0; while (hits(dx) && dx < G * 200) dx += G * 2;
   if (dx) made.forEach(o => { o.x += dx; drawBlock(o); });
-  commit(); setSel(made.map(o => o.id)); renderInspector(); toast(cur.dia.type === 'quantum' ? 'Results added next to the circuit' : 'Equations added next to the circuit'); ensureVisible(made[0]);
+  commit(); setSel(made.map(o => o.id)); renderInspector(); toast(cur.dia.type === 'quantum' ? 'Results added next to the circuit' : cur.dia.type === 'feynman' ? 'Amplitude added next to the diagram' : 'Equations added next to the circuit'); ensureVisible(made[0]);
 }
 
 /* ---------- landing ---------- */
