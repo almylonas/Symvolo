@@ -665,11 +665,12 @@ function condsOk(conds, env, X) {
   for (const c of conds) { try { const ok = relHolds(c.rel, ev(c.l, env, X), ev(c.r, env, X), 1e-12); if (ok === false || ok === null) return false; } catch { return false; } }
   return true;
 }
-function sampleEnv(vars, ints, dom, rnd) {
+const isInt = (v, ints, X) => { const d = X?.dom?.get(v); return d ? d === 'int' : ints.has(v) || INTNAME.has(v); };
+function sampleEnv(vars, ints, dom, rnd, X) {
   const env = Object.create(null);
   for (const v of vars) {
-    if (ints.has(v) || INTNAME.has(v)) env[v] = C(1 + Math.floor(rnd() * 6));
-    else if (dom === 'pos') env[v] = C(.3 + 2.1 * rnd());
+    if (isInt(v, ints, X)) env[v] = C(1 + Math.floor(rnd() * 6));
+    else if (dom === 'pos' || X?.dom?.get(v) === 'pos') env[v] = C(.3 + 2.1 * rnd());
     else env[v] = C((rnd() < .5 ? -1 : 1) * (.15 + 2.25 * rnd()));
   }
   return env;
@@ -698,7 +699,7 @@ function testIdentity(L, R, rel, conds, X) {
   const run = dom => {
     const rnd = mulberry(1234 + (dom === 'pos' ? 0 : 99)); const pts = []; const fails = [];
     for (let s = 0; s < 80 && pts.length < 12; s++) {
-      const env = sampleEnv(vars, ints, dom, rnd); if (!condsOk(conds, env, X)) continue;
+      const env = sampleEnv(vars, ints, dom, rnd, X); if (!condsOk(conds, env, X)) continue;
       const lr = evalBoth(env); if (!lr) continue;
       pts.push({ env, lr });
       if (lr.some(([l, r]) => relHolds(rel, l, r, tol) === false)) fails.push({ env, lr });
@@ -714,16 +715,16 @@ function testIdentity(L, R, rel, conds, X) {
   } catch (err) { if (err instanceof Unsup) return { ok: null, msg: `Can’t check ${err.message} yet.` }; throw err; }
   if (r1.pts.length < 4) return { ok: null, msg: vars.length ? 'Could not evaluate both sides at enough points — check that the expressions are defined.' : 'Could not evaluate both sides.' };
   if (!r1.fails.length) {
-    if (dom === 'pos' && !conds.length && vars.some(v => !ints.has(v) && !INTNAME.has(v))) {
+    if (dom === 'pos' && !conds.length && vars.some(v => !isInt(v, ints, X) && X.dom?.get(v) !== 'pos')) {
       let r2; try { r2 = run('all'); } catch { r2 = null; }
       if (r2 && !r2.complexIneq && r2.pts.length >= 4 && r2.fails.length) {
         let w = r2.fails[0];
         for (const x of [-1, -2, -.5, -3]) {   // a simple negative value reads better
-          const env = Object.create(null); vars.forEach(v => { env[v] = C(ints.has(v) || INTNAME.has(v) ? 2 : x); });
+          const env = Object.create(null); vars.forEach(v => { env[v] = C(isInt(v, ints, X) ? 2 : X.dom?.get(v) === 'pos' ? -x : x); });
           if (!condsOk(conds, env, X)) continue;
           const lr = evalBoth(env); if (lr && lr.some(([l, r]) => relHolds(rel, l, r, tol) === false)) { w = { env, lr }; break; }
         }
-        return { ok: true, warn: `Holds for positive values, but not for all: at $${witnessText(w.env, vars, X)}$ the left side is $${fmtC(w.lr[0][0])}$ and the right side $${fmtC(w.lr[0][1])}$. Add a condition such as $${X.disp.get(vars.find(v => !ints.has(v) && !INTNAME.has(v))) || 'x'} > 0$ if that is intended.` };
+        return { ok: true, warn: `Holds for positive values, but not for all: at $${witnessText(w.env, vars, X)}$ the left side is $${fmtC(w.lr[0][0])}$ and the right side $${fmtC(w.lr[0][1])}$. Add a condition such as $${X.disp.get(vars.find(v => !isInt(v, ints, X))) || 'x'} > 0$, or declare it positive under Notation, if that is intended.` };
       }
     }
     return { ok: true, approx: rel === 'approx', heavy, iVar };
@@ -742,7 +743,7 @@ function testIdentity(L, R, rel, conds, X) {
   // a readable counterexample: try simple values first
   let w = null;
   if (!iVar) for (let k = 0; k < 60 && !w && vars.length; k++) {
-    const env = Object.create(null); vars.forEach((v, j) => { env[v] = C(ints.has(v) || INTNAME.has(v) ? 1 + ((k + j) % 4) : NICE[(k + 3 * j) % NICE.length]); });
+    const env = Object.create(null); vars.forEach((v, j) => { env[v] = C(isInt(v, ints, X) ? 1 + ((k + j) % 4) : X.dom?.get(v) === 'pos' ? Math.abs(NICE[(k + 3 * j) % NICE.length]) : NICE[(k + 3 * j) % NICE.length]); });
     if (!condsOk(conds, env, X)) continue;
     const lr = evalBoth(env); if (lr && lr.some(([l, r]) => relHolds(rel, l, r, tol) === false)) w = { env, lr };
   }
@@ -804,7 +805,7 @@ function testStep(P, S, how, conds, X) {
     return tP === tS ? { s: 'ok', msg: '' } : { s: 'bad', msg: `The previous line is ${tP ? 'true' : 'false'}, this one is ${tS ? 'true' : 'false'}.` };
   }
   const lone = S.alts.map(a => a.l?.k === 'var' ? a.l.n : null).find(Boolean);
-  const solve = V.filter(v => !ints.has(v) && !INTNAME.has(v)).sort((a, b) => (b === lone) - (a === lone)).slice(0, 3);
+  const solve = V.filter(v => !isInt(v, ints, X)).sort((a, b) => (b === lone) - (a === lone)).slice(0, 3);
   if (!solve.length) return { s: 'unk', msg: 'Only whole-number unknowns — this step can’t be compared.' };
   const rnd = mulberry(777);
   const disp = v => X.disp.get(v) || v;
@@ -813,14 +814,15 @@ function testStep(P, S, how, conds, X) {
     const others = V.filter(u => u !== v);
     const slices = others.length ? [others.map((u, j) => [u, [1.3, 2.1, .7, 1.7][j % 4]]), others.map(u => [u, .4 + 2 * rnd()])] : [[]];
     for (const sl of slices) {
-      const base = Object.create(null); for (const [u, x] of sl) base[u] = C(ints.has(u) || INTNAME.has(u) ? 2 : x);
+      const base = Object.create(null); for (const [u, x] of sl) base[u] = C(isInt(u, ints, X) ? 2 : x);
       const ok = env => condsOk(conds, env, X);
       const mk = st => kP === 'eq' ? (f => x => { const env = child(base, { [v]: C(x) }); return ok(env) ? f(env) : NaN; })(residual(st, X)) : (f => x => { const env = child(base, { [v]: C(x) }); return ok(env) ? f(env) : null; })(truth(st, X));
       const fP = mk(P), fS = mk(S);
       const ctxT = sl.length ? ` (with $${sl.map(([u, x]) => `${disp(u)} = ${fmtReal(x)}`).join(',\\ ')}$)` : '';
       if (kP === 'eq') {
-        const A = roots(fP), B = roots(fS);
+        let A = roots(fP), B = roots(fS);
         if (!A || !B) continue;
+        if (X.dom?.get(v) === 'pos') { const keep = r => r.list ? { list: r.list.filter(x => x > 0) } : r; A = keep(A); B = keep(B); }
         compared++;
         if (B.always && !A.always) { trivial = true; continue; }
         if (B.list && B.list.length > 60 && !(A.list && A.list.length > 60)) return { s: 'notstep' };   // true on a whole interval: a claim, not a step
@@ -830,7 +832,7 @@ function testStep(P, S, how, conds, X) {
         if (d.lost.length || d.gained.length) { found = { ...d, v, ctxT }; break; }
       } else {
         let lost = null, gained = null, n = 0;
-        for (const x of GRID) { if (Math.abs(x) > 60) continue; const a = fP(x), b = fS(x); if (a === null || b === null) continue; n++; if (a && !b && lost === null) lost = x; if (b && !a && gained === null) gained = x; }
+        for (const x of GRID) { if (Math.abs(x) > 60 || (X.dom?.get(v) === 'pos' && x <= 0)) continue; const a = fP(x), b = fS(x); if (a === null || b === null) continue; n++; if (a && !b && lost === null) lost = x; if (b && !a && gained === null) gained = x; }
         if (n < 50) continue;
         compared++;
         if (lost !== null || gained !== null) { found = { lost: lost === null ? [] : [lost], gained: gained === null ? [] : [gained], v, ctxT, ineq: true }; break; }
@@ -908,7 +910,18 @@ function readStatement(T, src, X) {
 const srcOf = (toks, src) => toks.length ? src.slice(toks[0].s, toks.at(-1).e).trim() : '';
 
 function check(lines, opt = {}) {
-  const X = { defs: new Map(), fns: new Map(), disp: new Map(), src: '' };
+  const X = { defs: new Map(), fns: new Map(), disp: new Map(), src: '', dom: new Map() };
+  // the notation registry: declared kinds decide how a symbol is sampled, values and definitions are substituted
+  for (const e of opt.notation || []) {
+    if (!e || !String(e.sym || '').trim()) continue;
+    let n; try { X.src = e.sym; n = new Parser(tokenize(e.sym), X).all(); } catch { continue; }
+    if (n.k !== 'var') continue;
+    const d = { positive: 'pos', nonneg: 'pos', integer: 'int', natural: 'int', real: 'real', complex: 'real' }[e.kind];
+    if (d) X.dom.set(n.n, d);
+    if ((e.kind === 'constant' || e.kind === 'defined') && String(e.value || '').trim()) {
+      try { X.src = e.value; X.defs.set(n.n, { params: null, body: new Parser(tokenize(e.value), X).all() }); } catch { /* a value we can't read is ignored */ }
+    }
+  }
   const items = [];
   // statements in order: { id, line, src, logicRel, st, error }
   const stmts = [];
