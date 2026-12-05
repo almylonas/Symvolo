@@ -18,7 +18,7 @@
 :root{
   --G:24px;--accent:#2f55e4;--accent-soft:#e7ecff;--accent-fg:#fff;
   --panel:#fff;--panel-2:#f4f5f7;--panel-3:#eaecf0;--line:#e2e4e9;--line-strong:#cdd1d8;
-  --fg:#14161b;--muted:#5b616d;--subtle:#8a909b;--warn:#c27a0e;--warn-soft:#fff4df;--danger:#d93a3f;
+  --fg:#14161b;--muted:#5b616d;--subtle:#8a909b;--warn:#c27a0e;--warn-soft:#fff4df;--danger:#d93a3f;--ok:#1d8a4e;
   --shadow:0 1px 2px rgba(15,20,35,.06),0 10px 30px rgba(15,20,35,.10);
   --surface:#f6f6f3;--note-ink:#17191e;--card:#ffffff;--mark:rgba(255,214,10,.38);
   --note-font:KaTeX_Main,"STIX Two Text","Times New Roman",serif;
@@ -28,7 +28,7 @@
 :root[data-chrome=dark]{
   --accent:#7f97ff;--accent-soft:#222a4a;--accent-fg:#0b0e1c;
   --panel:#17181d;--panel-2:#1e2026;--panel-3:#272a32;--line:#2b2e36;--line-strong:#3b3f4a;
-  --fg:#f1f2f5;--muted:#a5a9b4;--subtle:#767b87;--warn:#f0b046;--warn-soft:#3a2d14;--danger:#ff6b6f;
+  --fg:#f1f2f5;--muted:#a5a9b4;--subtle:#767b87;--warn:#f0b046;--warn-soft:#3a2d14;--danger:#ff6b6f;--ok:#4cc883;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 34px rgba(0,0,0,.45);
   --note-ink:#eef0f4;--card:rgba(255,255,255,.07);--mark:rgba(255,214,10,.22);
   color-scheme:dark;
@@ -267,6 +267,21 @@ input[type=range]{accent-color:var(--accent);flex:1}
 .eqwarn{margin:0 0 10px;padding:8px 12px 8px 28px;border-radius:9px;background:var(--accent-soft);font-size:13px;color:var(--fg)}
 .eqerr{padding:12px;border-radius:9px;background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--fg);font-size:14px}
 @media (max-width:760px){.eqg{grid-template-columns:1fr}}
+.dc-sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;font-size:13.5px}
+.dc-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--panel-2)}
+.dc-list{max-height:min(56vh,560px);overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.dc-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;text-align:left;width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;font:inherit}
+.dc-row:hover,.dc-row:focus-visible{border-color:var(--accent)}
+.dc-row.s-bad{border-color:color-mix(in srgb,var(--danger) 45%,var(--line));background:color-mix(in srgb,var(--danger) 6%,var(--panel))}
+.dc-ic,.dcb{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.dc-ic .i,.dcb .i{width:13px;height:13px;stroke-width:3}
+.s-ok>.dc-ic,.dc-chip.s-ok .dc-ic,.dcb.s-ok{background:var(--ok)}.s-bad>.dc-ic,.dc-chip.s-bad .dc-ic,.dcb.s-bad{background:var(--danger)}.s-warn>.dc-ic,.dc-chip.s-warn .dc-ic,.dcb.s-warn{background:var(--warn)}
+.s-unk>.dc-ic,.dc-chip.s-unk .dc-ic,.dcb.s-unk{background:var(--subtle)}.s-given>.dc-ic{background:transparent;color:var(--subtle);box-shadow:inset 0 0 0 1.5px var(--subtle)}
+.dc-tex{overflow-x:auto;overflow-y:hidden;font-size:15.5px;padding:2px 0}
+.dc-msg{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.45}.s-bad .dc-msg{color:var(--fg)}
+.dc-note{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+.blk>.dcb{position:absolute;top:-9px;right:-9px;box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none;font-size:12px}
+.blk.dc-bad{outline-color:color-mix(in srgb,var(--danger) 65%,transparent)}.blk.dc-bad.sel{outline-color:var(--accent)}
 .ldia{display:flex;justify-content:center;font-size:17px;padding:6px 0 16px}
 .lpage code{font-family:KaTeX_Typewriter,"Courier New",monospace;font-size:.92em}
 .lpage mark{background:none;font-style:italic}
@@ -578,8 +593,17 @@ function drawBlock(b){
     el._key = key;
   }
   if (b.kind === 'image') el.firstChild.firstChild.style.opacity = b.op ?? 1;
+  // derivation-check badge: kept until the block's formula changes
+  const mk = dcMarks.get(b.id); let bd = el.querySelector(':scope > .dcb');
+  if (mk && mk.key !== b.content) dcMarks.delete(b.id);
+  if (mk && mk.key === b.content) {
+    el.classList.add('dc-' + mk.s);
+    if (!bd) { bd = document.createElement('div'); el.append(bd); }
+    bd.className = 'dcb s-' + mk.s; bd.innerHTML = icon(DC_ICON[mk.s]); bd.title = mk.title;
+  } else bd?.remove();
   return el;
 }
+const dcMarks = new Map(), DC_ICON = { ok: 'check', warn: 'warn', bad: 'x', unk: 'help', given: 'minus' };
 function mixHex(a, b, t){ const p = h => h.match(/\w\w/g).map(x => parseInt(x, 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 function diaColors(b, fill = b.fill){
   const cs = getComputedStyle(root), dark = root.dataset.chrome === 'dark', bg = /^#[0-9a-f]{6}$/i.test(W().bg) ? W().bg : '#f6f6f3';
@@ -800,6 +824,7 @@ function renderInspector(){
         <button class="btn sm outline" data-i="al">${icon('alignl')}Left edges</button>
         <button class="btn sm outline" data-i="at">${icon('alignt')}Top edges</button>
         <button class="btn sm outline" data-i="dv">${icon('distv')}Even spacing</button></div></div>
+      ${list.some(hasMaths) ? `<div class="sec"><h4>Maths</h4><div class="tb"><button class="btn sm outline" data-i="dchk">${icon('check')}Check derivation</button></div><div class="hint">Checks every step across the selected formulas, read top to bottom.</div></div>` : ''}
       ${styleSec(list)}
       <div class="sec"><h4>Arrange</h4><div class="tb">
         <button class="btn sm outline" data-i="dup">${icon('dup')}Duplicate</button>
@@ -819,7 +844,8 @@ function renderInspector(){
   if (b.kind === 'math') {
     h += `<div class="sec"><div class="seg wide" role="tablist"><button data-tab="visual" aria-pressed="${inspTab.math === 'visual'}">Visual</button><button data-tab="latex" aria-pressed="${inspTab.math === 'latex'}">LaTeX</button></div>
       <div id="editPane"></div>
-      <div class="hint" id="editHint"></div></div>`;
+      <div class="hint" id="editHint"></div></div>
+      <div class="sec"><div class="tb"><button class="btn sm outline" data-i="dchk">${icon('check')}Check steps</button></div><div class="hint">To check a derivation that runs over several formulas, select them all.</div></div>`;
   } else if (b.kind === 'text') {
     h += `<div class="sec"><div class="seg wide" role="tablist"><button data-tab="visual" aria-pressed="${inspTab.text === 'visual'}">Visual</button><button data-tab="latex" aria-pressed="${inspTab.text === 'latex'}">Source</button></div>
       <div id="editPane"></div>
@@ -973,6 +999,7 @@ $('#insp').addEventListener('click', e => {
   if (a === 'draw') { openPad({ kind: 'replace', id: list[0].id }); return; }
   if (a === 'dedit') { editDiagram(list[0]); return; }
   if (a === 'deq') { openEquations(list[0]); return; }
+  if (a === 'dchk') { openDerive(list); return; }
   if (a === 'dcopy') { const c = SD.latex(list[0].dia).code; navigator.clipboard?.writeText(c).then(() => toast('LaTeX copied'), () => showText('LaTeX', c, 'Copy the code below.')); return; }
   if (a === 'kbd') { try { const mf = document.querySelector('.mfmain'); mf.focus(); window.mathVirtualKeyboard.show(); } catch {} return; }
   if (a === 'reconvert') { const b = list[0]; openImport([dataURLtoFile(b.src, 'photo.jpg')], { keepPhoto: false, near: b }); return; }
@@ -1956,6 +1983,63 @@ async function openQuantum(b){
   m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.checked; run(); };
   run();
 }
+/* ---------- derivation checker ---------- */
+const DISPLAY_MATH = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g;
+function hasMaths(b){ return (b.kind === 'math' && b.content.trim()) || (b.kind === 'text' && /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/.test(b.content || '')); }
+// reading order, except that a block starting with "= …" (or ≤, ⇒ …) follows the block right above it
+function derivationOrder(list){
+  const first = b => (b.kind === 'math' ? b.content : ([...b.content.matchAll(DISPLAY_MATH)][0]?.slice(1).find(Boolean) || '')).replace(/\\begin\{[a-z*]+\}/g, '').replace(/^[\s&]+/, '');
+  const isCont = b => /^(=|<|>|\\(le|ge|leq|geq|lt|gt|approx|neq|ne|equiv|Rightarrow|implies|iff|Leftrightarrow|Longrightarrow|therefore)\b)/.test(first(b));
+  const box = b => { const e = els.get(b.id); return { x0: b.x, x1: b.x + (e ? e.offsetWidth : 300), y: b.y }; };
+  const order = readingOrder(list), parent = new Map(), kids = new Map();
+  for (const c of order) {
+    if (!isCont(c)) continue;
+    const bc = box(c); let best = null;
+    for (const p of order) { if (p === c) continue; const bp = box(p); if (bp.y < bc.y && bp.x0 < bc.x1 && bp.x1 > bc.x0 && (!best || bp.y > box(best).y)) best = p; }
+    if (best) { parent.set(c, best); (kids.get(best) || kids.set(best, []).get(best)).push(c); }
+  }
+  const out = [], seen = new Set();
+  const emit = b => { if (seen.has(b)) return; seen.add(b); out.push(b); for (const k of (kids.get(b) || []).sort((a, z) => a.y - z.y)) emit(k); };
+  for (const b of order) if (!parent.has(b)) emit(b);
+  for (const b of order) emit(b);
+  return out;
+}
+async function openDerive(list){
+  if (!window.SymvoloDerive) await loadScript('js/derive-check.js');
+  const DC = window.SymvoloDerive; if (!DC) { toast('The checker could not load'); return; }
+  const blocks = derivationOrder(list.filter(hasMaths)), lines = [];
+  for (const b of blocks) {
+    if (b.kind === 'math') lines.push({ id: b.id, tex: b.content });
+    else for (const m of b.content.matchAll(DISPLAY_MATH)) lines.push({ id: b.id, tex: m[1] ?? m[2] });
+  }
+  if (!lines.length) { toast('Select formula blocks to check'); return; }
+  let res; try { res = DC.check(lines); } catch (e) { toast('The checker stopped: ' + e.message); return; }
+  // badges on the blocks
+  const rank = { bad: 4, warn: 3, unk: 2, ok: 1, given: 0 }, per = new Map();
+  for (const it of res.items) { const p = per.get(it.id) || { s: 'given', n: {} }; if (rank[it.s] > rank[p.s]) p.s = it.s; p.n[it.s] = (p.n[it.s] || 0) + 1; per.set(it.id, p); }
+  const words = { ok: 'correct', warn: 'with a caveat', bad: 'wrong', unk: 'not checked' };
+  for (const b of blocks) {
+    dcMarks.delete(b.id); const p = per.get(b.id);
+    if (p && p.s !== 'given') dcMarks.set(b.id, { s: p.s, key: b.content, title: Object.entries(p.n).filter(([k]) => k !== 'given').map(([k, n]) => `${n} ${words[k]}`).join(', ') });
+    drawBlock(b);
+  }
+  const c = res.counts, steps = c.ok + c.warn + c.bad + c.unk;
+  const chip = (s, n, w) => n ? `<span class="dc-chip s-${s}"><span class="dc-ic">${icon(DC_ICON[s])}</span>${n} ${w}</span>` : '';
+  const head = steps ? `${chip('ok', c.ok, 'correct')}${chip('warn', c.warn, c.warn === 1 ? 'caveat' : 'caveats')}${chip('bad', c.bad, c.bad === 1 ? 'error' : 'errors')}${chip('unk', c.unk, 'not checked')}` : '<span class="hint">No steps to check — write relations such as =, ≤ or ⇒ between expressions.</span>';
+  openModal(`<div class="mh"><h2 class="grow">${icon('check')}Derivation check</h2><button class="ibtn" data-c="x" aria-label="Close">${icon('x')}</button></div>
+    <div class="dc-sum" aria-live="polite">${head}</div>
+    <div class="dc-list">${res.items.map((it, k) => `<button class="dc-row s-${it.s}" data-k="${k}" title="Show this formula"><span class="dc-ic" aria-label="${it.s === 'given' ? 'starting point' : words[it.s]}">${icon(DC_ICON[it.s])}</span><span><div class="dc-tex">${tex('\\displaystyle ' + it.tex, false)}</div>${it.msg ? `<div class="dc-msg">${inlineHtml(it.msg)}</div>` : ''}</span></button>`).join('')}</div>
+    <p class="dc-note">Each step is tested by evaluating both sides at many random values (positive ones first, then negative), so a pass is strong evidence, not a proof. Equation-solving steps compare the solutions; ${tex('\\int', false)}, ${tex('\\tfrac{d}{dx}', false)}, ${tex('\\sum', false)} and ${tex('\\lim', false)} are computed numerically. ${tex('\\log', false)} is the natural logarithm and ${tex('e', false)}, ${tex('i', false)} are constants. Define names with ${tex(':=', false)} and add conditions like ${tex('(x>0)', false)} after a formula.</p>
+    <div class="mf"><button class="btn outline" data-c="clear">Remove the marks</button><button class="btn primary" data-c="x">Done</button></div>`, 'eq', true);
+  const m = $('#modal');
+  m.onclick = e => {
+    const r = e.target.closest('[data-k]'), cc = e.target.closest('[data-c]')?.dataset.c;
+    if (r) { const b = blk(res.items[+r.dataset.k].id); closeModal(); if (b) { setSel([b.id]); ensureVisible(b); } return; }
+    if (cc === 'x') closeModal();
+    else if (cc === 'clear') { for (const b of blocks) { dcMarks.delete(b.id); drawBlock(b); } closeModal(); }
+  };
+}
+
 /* ---------- Feynman diagram → amplitude ---------- */
 async function openFeynman(b){
   if (!window.SymvoloFeynman) await loadScript('js/feynman-amp.js');
