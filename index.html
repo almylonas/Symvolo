@@ -267,6 +267,40 @@ input[type=range]{accent-color:var(--accent);flex:1}
 .eqwarn{margin:0 0 10px;padding:8px 12px 8px 28px;border-radius:9px;background:var(--accent-soft);font-size:13px;color:var(--fg)}
 .eqerr{padding:12px;border-radius:9px;background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--fg);font-size:14px}
 @media (max-width:760px){.eqg{grid-template-columns:1fr}}
+/* notation */
+.modal[data-kind=note]{width:min(960px,100%)}
+.nt-top{display:flex;gap:10px;align-items:center;margin:6px 0 10px}.nt-top .seg button{display:inline-flex;gap:6px;align-items:center}.nt-q{max-width:240px;height:34px;margin-left:auto}
+.nt-n{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--panel-3);border-radius:99px;padding:0 7px;line-height:18px}
+.nt-body{max-height:min(60vh,600px);overflow:auto;padding:2px 2px 6px}
+.nt-sec{margin:0 0 16px}.nt-sec h4{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
+.nt-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.nt-head h4{margin:0}
+.nt-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:10px 4px;border-top:1px solid var(--line)}
+.nt-row.nt-flash{animation:ntflash 1.4s ease-out}@keyframes ntflash{from{background:var(--accent-soft)}to{background:transparent}}
+.nt-pv{display:grid;place-items:center;min-height:40px;font-size:18px;overflow:hidden;border-radius:9px;background:var(--panel-2)}
+.nt-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+.nt-l1{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px}.nt-l2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nt-row .field,.nt-mrow .field{height:34px;font-size:14px;padding:0 10px}.nt-l2 select{width:150px}.nt-l2 .nt-code{flex:1;min-width:120px}
+.nt-code,.nt-sym{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px!important}
+.nt-uses{height:30px;font-size:12.5px;white-space:nowrap}.nt-uses:disabled{opacity:.6}
+.nt-warn{font-size:12.5px;color:var(--warn)}.nt-warn code{font-size:12px}.nt-muted{color:var(--muted)}
+.nt-empty,.nt-intro{font-size:13.5px;color:var(--muted);padding:10px 4px;line-height:1.5}
+.nt-sug{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 4px;border-top:1px solid var(--line)}.nt-sug .nt-pv{min-height:34px;font-size:16px}
+.nt-sm{display:flex;flex-direction:column;min-width:0}.nt-sm b{font-weight:600;font-size:14px}.nt-sm small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-ign{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:10px}.nt-ign .btn{height:26px;padding:0 6px}
+.nt-mrow{display:grid;grid-template-columns:120px 140px minmax(0,1fr) 110px 34px;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}.nt-mrow .nt-warns{grid-column:1/-1}
+.nt-mpv{font-size:16px;overflow:hidden;text-align:center}
+.nt-foot{flex-wrap:wrap;gap:14px}.nt-foot .check{font-size:13px}
+.nchips{display:flex;flex-wrap:wrap;gap:6px}
+.nchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);font:inherit;font-size:13px;padding:3px 9px 3px 7px;cursor:pointer;min-height:32px}
+button.nchip:hover,.nchip>button:hover{border-color:var(--accent)}.nchip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);max-width:180px}.nchip .katex{font-size:1.08em}
+.nchip.new{border-style:dashed}.nchip.new>span{display:inline-flex;gap:3px;align-items:center}.nchip.new .i{width:12px;height:12px}
+span.nchip{padding:0;gap:0;overflow:hidden}span.nchip>button{border:0;background:none;font:inherit;color:inherit;display:inline-flex;gap:6px;align-items:center;padding:3px 7px 3px 9px;min-height:30px;cursor:pointer}span.nchip>button small{color:var(--muted);font-size:11.5px}span.nchip>button+button{padding:0 7px;border-left:1px solid var(--line)}span.nchip>button+button .i{width:12px;height:12px}
+#ntip{position:fixed;z-index:200;max-width:320px;padding:9px 12px;border-radius:11px;background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.18);font-size:13.5px;line-height:1.45;pointer-events:none}
+#ntip .nt-h{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:2px}#ntip .nt-k{font-size:11.5px;color:var(--muted);background:var(--panel-2);border-radius:99px;padding:0 8px}
+#ntip .nt-none{color:var(--muted);font-style:italic}#ntip .nt-u{color:var(--muted);font-size:12.5px;margin-top:2px}
+.nunder [data-nsym]{border-bottom:1px dotted color-mix(in srgb,currentColor 55%,transparent)}
+.lnot{padding-bottom:12px}.lnot table{border-collapse:collapse;width:100%}.lnot td{padding:2px 14px 2px 0;vertical-align:baseline}.lnot td:first-child{width:64px}
+@media (max-width:760px){.nt-l1{grid-template-columns:1fr}.nt-mrow{grid-template-columns:1fr 1fr}.nt-top{flex-wrap:wrap}.nt-q{max-width:none}}
 .dc-sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;font-size:13.5px}
 .dc-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--panel-2)}
 .dc-list{max-height:min(56vh,560px);overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -483,6 +517,7 @@ body.landing .ui,body.landing #empty,body.landing #insp,body.landing #toast{opac
 
 <script src="vendor/katex.min.js"></script>
 <script src="js/diagrams.js"></script>
+<script src="js/notation.js"></script>
 <script>
 {
 const G = 24;
@@ -532,21 +567,49 @@ function persist(){ clearTimeout(saveT); saveT = setTimeout(() => { if (!store.s
 
 /* ---------- history ---------- */
 let hist = [], fut = [], lastSnap = '';
-const snapStr = () => JSON.stringify(W().blocks);
+const snapStr = () => JSON.stringify(W().notation ? [W().blocks, W().notation] : W().blocks);
+function restoreSnap(str){ const x = JSON.parse(str); if (Array.isArray(x) && x.length === 2 && Array.isArray(x[0])) { W().blocks = x[0]; W().notation = x[1]; } else { W().blocks = x; delete W().notation; } }
 function resetHistory(){ hist = []; fut = []; lastSnap = snapStr(); updUndo(); }
 function commit(){ clearTimeout(commitT); const s = snapStr(); if (s === lastSnap) return; hist.push(lastSnap); if (hist.length > 120) hist.shift(); fut = []; lastSnap = s; W().updated = Date.now(); persist(); updUndo(); updEmpty(); }
 let commitT = 0; const commitSoon = () => { clearTimeout(commitT); commitT = setTimeout(commit, 600); };
-function undo(){ commit(); if (!hist.length) return; fut.push(lastSnap); lastSnap = hist.pop(); W().blocks = JSON.parse(lastSnap); afterRestore(); }
-function redo(){ if (!fut.length) return; hist.push(lastSnap); lastSnap = fut.pop(); W().blocks = JSON.parse(lastSnap); afterRestore(); }
-function afterRestore(){ for (const id of [...sel]) if (!blk(id)) sel.delete(id); renderAll(); renderInspector(); persist(); updUndo(); }
+function undo(){ commit(); if (!hist.length) return; fut.push(lastSnap); lastSnap = hist.pop(); restoreSnap(lastSnap); afterRestore(); }
+function redo(){ if (!fut.length) return; hist.push(lastSnap); lastSnap = fut.pop(); restoreSnap(lastSnap); afterRestore(); }
+function afterRestore(){ for (const id of [...sel]) if (!blk(id)) sel.delete(id); noteRefresh(); renderAll(); renderInspector(); persist(); updUndo(); }
 function updUndo(){ $('#undoBtn').disabled = !hist.length; $('#redoBtn').disabled = !fut.length; }
 
 /* ---------- rendering ---------- */
 function tex(src, display){
   if (!window.katex) return `<code>${esc(src)}</code>`;
-  try { return katex.renderToString(src, { displayMode: display, throwOnError: false, strict: 'ignore', output: 'html' }); }
+  const o = () => ({ displayMode: display, throwOnError: false, strict: 'ignore', output: 'html', macros: { ...NOTE.macros }, trust: c => c.command === '\\htmlData' });
+  // registered symbols are tagged so hovering them shows their meaning; fall back to the plain formula if tagging fails
+  if (NOTE.map.size && NOTE.tips) { try { const h = katex.renderToString(NS.wrap(src, NOTE.map), o()); if (!h.includes('katex-error')) return h; } catch {} }
+  try { return katex.renderToString(src, o()); }
   catch (e) { return `<span class="err">${esc(src)}</span>`; }
 }
+/* ---------- notation registry ---------- */
+const NS = window.SymvoloNotation;
+const NOTE = { map: new Map(), byId: new Map(), keyOf: new Map(), macros: {}, ml: {}, tips: true, ver: 0, sig: '' };
+const notation = () => { const w = W(); w.notation ||= {}; const n = w.notation; n.syms ||= []; n.macros ||= []; n.ignore ||= []; n.dismissed ||= []; return n; };
+const validMacro = m => /^\\[a-zA-Z]+$/.test(m.name || '') && m.body != null && m.body !== '';
+function noteRefresh(){
+  const n = W().notation || {};
+  NOTE.map = new Map(); NOTE.byId = new Map(); NOTE.keyOf = new Map();
+  for (const e of n.syms || []) { const k = NS.key(e.sym); NOTE.byId.set(e.id, e); if (!k) continue; NOTE.keyOf.set(e.id, k); if (!NOTE.map.has(k)) NOTE.map.set(k, e.id); }
+  const ms = (n.macros || []).filter(validMacro);
+  NOTE.macros = NS.katexMacros(ms);
+  NOTE.ml = Object.fromEntries(ms.map(m => [m.name.slice(1), +m.n ? { args: +m.n, def: m.body } : m.body]));
+  NOTE.tips = n.tips !== false;
+  const sig = JSON.stringify([[...NOTE.map], NOTE.macros, NOTE.tips]); if (sig !== NOTE.sig) { NOTE.sig = sig; NOTE.ver++; }
+  document.body.classList.toggle('nunder', !!n.underline);
+  document.querySelectorAll('math-field').forEach(mlMacros);
+}
+// MathLive takes macros only once the field is on the page; re-set the value so it redraws with them
+function mlMacros(mf){
+  if (!mf.isConnected) { if (!mf._mlWait) { mf._mlWait = true; mf.addEventListener('mount', () => { mf._mlWait = false; mlMacros(mf); }, { once: true }); } return; }
+  try { if (!mf._baseMacros) mf._baseMacros = { ...mf.macros }; const v = mf.value; mf.macros = { ...mf._baseMacros, ...NOTE.ml }; mf.value = v; } catch {}
+}
+const kindInfo = k => NS.KINDS.find(x => x[0] === (k || '')) || NS.KINDS[0];
+const noteEntry = key => { const id = NOTE.map.get(key); return id ? NOTE.byId.get(id) : null; };
 const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
 function inl(s){
   return s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<i>$2</i>').replace(/==(.+?)==/g, '<mark>$1</mark>');
@@ -587,7 +650,7 @@ function drawBlock(b){
   el.style.color = b.ink || '';
   el.style.textAlign = b.kind === 'text' ? (b.align || 'left') : '';
   const dc = b.kind === 'diagram' ? diaColors(b) : null;
-  const key = b.kind + '|' + (b.kind === 'image' ? b.src.length + ':' + b.src.slice(-40) : b.kind === 'diagram' ? JSON.stringify(b.dia) + dc.ink + dc.bg : b.content);
+  const key = b.kind + '|' + (b.kind === 'image' ? b.src.length + ':' + b.src.slice(-40) : (b.kind === 'diagram' ? JSON.stringify(b.dia) + dc.ink + dc.bg : b.content) + '|' + NOTE.ver);
   if (el._key !== key) {
     el.firstChild.innerHTML = b.kind === 'diagram' ? SD.html(b.dia, dc) : b.kind === 'math' ? tex(b.content || '\\square', true) : b.kind === 'image' ? `<img src="${b.src}" alt="Photo of notes" draggable="false">` : (b.content.trim() ? renderRich(b.content) : '<p style="opacity:.45">Empty text</p>');
     el._key = key;
@@ -781,7 +844,7 @@ addEventListener('keydown', e => {
     for (const id of sel) { const b = blk(id); if (b && !b.locked) { b.x += dx; b.y += dy; drawBlock(b); } } commitSoon(); return;
   }
   if (e.key === 'Enter' && sel.size === 1) { e.preventDefault(); const b = blk([...sel][0]); if (b?.kind === 'diagram') { editDiagram(b); return; } openEditorFocus = true; renderInspector(); return; }
-  const map = { v: () => setTool('select'), h: () => setTool('pan'), t: () => setTool('text'), m: () => setTool('math'), i: () => openImport(), p: () => openPad({ kind: 'new' }), d: () => newDiagram(), g: toggleSnap, '0': () => { const r = stage.getBoundingClientRect(); zoomAt(1, r.width / 2, r.height / 2); }, '1': () => fit(), '+': () => zoomStep(1.2), '=': () => zoomStep(1.2), '-': () => zoomStep(1 / 1.2) };
+  const map = { n: () => openNotation(), v: () => setTool('select'), h: () => setTool('pan'), t: () => setTool('text'), m: () => setTool('math'), i: () => openImport(), p: () => openPad({ kind: 'new' }), d: () => newDiagram(), g: toggleSnap, '0': () => { const r = stage.getBoundingClientRect(); zoomAt(1, r.width / 2, r.height / 2); }, '1': () => fit(), '+': () => zoomStep(1.2), '=': () => zoomStep(1.2), '-': () => zoomStep(1 / 1.2) };
   map[k]?.();
 });
 addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; if (mode !== 'pan') stage.classList.remove('panning'); } });
@@ -845,11 +908,13 @@ function renderInspector(){
     h += `<div class="sec"><div class="seg wide" role="tablist"><button data-tab="visual" aria-pressed="${inspTab.math === 'visual'}">Visual</button><button data-tab="latex" aria-pressed="${inspTab.math === 'latex'}">LaTeX</button></div>
       <div id="editPane"></div>
       <div class="hint" id="editHint"></div></div>
-      <div class="sec"><div class="tb"><button class="btn sm outline" data-i="dchk">${icon('check')}Check steps</button></div><div class="hint">To check a derivation that runs over several formulas, select them all.</div></div>`;
+      <div class="sec"><div class="tb"><button class="btn sm outline" data-i="dchk">${icon('check')}Check steps</button></div><div class="hint">To check a derivation that runs over several formulas, select them all.</div></div>
+      ${symSecHtml(b)}`;
   } else if (b.kind === 'text') {
     h += `<div class="sec"><div class="seg wide" role="tablist"><button data-tab="visual" aria-pressed="${inspTab.text === 'visual'}">Visual</button><button data-tab="latex" aria-pressed="${inspTab.text === 'latex'}">Source</button></div>
       <div id="editPane"></div>
-      <div class="hint" id="editHint"></div></div>`;
+      <div class="hint" id="editHint"></div></div>
+      ${symSecHtml(b)}`;
   } else if (b.kind === 'diagram') {
     const lx = SD.latex(b.dia);
     h += `<div class="sec"><h4>${esc(SD.name(b.dia))}</h4>
@@ -889,7 +954,7 @@ function styleSec(list){
 async function buildEditor(b){
   const pane = $('#editPane'), hint = $('#editHint'), tab = inspTab[b.kind];
   const focus = openEditorFocus; openEditorFocus = false;
-  const update = v => { b.content = v; drawBlock(b); commitSoon(); };
+  const update = v => { b.content = v; drawBlock(b); commitSoon(); clearTimeout(symT); symT = setTimeout(() => { const el = $('#symSec'); if (el && blk(b.id)) el.outerHTML = symSecHtml(b); }, 400); };
   if (tab === 'latex') {
     pane.innerHTML = `<textarea class="code" id="srcTA" spellcheck="false" aria-label="${b.kind === 'math' ? 'LaTeX source' : 'Text source'}"></textarea>`;
     const ta = $('#srcTA'); ta.value = b.content; ta.oninput = () => update(ta.value);
@@ -904,7 +969,7 @@ async function buildEditor(b){
   if (!ok) { inspTab[b.kind] = 'latex'; return buildEditor(b); }
   if (b.kind === 'math') {
     pane.innerHTML = '';
-    const mf = new MathfieldElement(); mf.className = 'mfmain'; mf.value = b.content; mf.setAttribute('aria-label', 'Formula');
+    const mf = new MathfieldElement(); mf.className = 'mfmain'; mlMacros(mf); mf.value = b.content; mf.setAttribute('aria-label', 'Formula');
     try { mf.mathVirtualKeyboardPolicy = 'auto'; mf.smartFence = true; } catch {}
     mf.addEventListener('input', () => update(mf.value));
     pane.append(mf);
@@ -943,7 +1008,7 @@ let richRange = null;
 document.addEventListener('selectionchange', () => { const rich = document.getElementById('rich'), s = getSelection(); if (rich && s.rangeCount && rich.contains(s.anchorNode)) richRange = s.getRangeAt(0).cloneRange(); });
 function mfWrap(latex, display){
   const w = document.createElement('span'); w.className = 'mfw' + (display ? ' disp' : ''); w.contentEditable = 'false';
-  const mf = new MathfieldElement(); mf.value = latex; try { mf.smartFence = true; } catch {}
+  const mf = new MathfieldElement(); mlMacros(mf); mf.value = latex; try { mf.smartFence = true; } catch {}
   mf.addEventListener('keydown', e => e.stopPropagation());
   w.append(mf); return w;
 }
@@ -1000,6 +1065,8 @@ $('#insp').addEventListener('click', e => {
   if (a === 'dedit') { editDiagram(list[0]); return; }
   if (a === 'deq') { openEquations(list[0]); return; }
   if (a === 'dchk') { openDerive(list); return; }
+  if (a === 'nsym') { openNotation({ key: t.dataset.nk, sample: t.dataset.ns }); return; }
+  if (a === 'notation') { openNotation(); return; }
   if (a === 'dcopy') { const c = SD.latex(list[0].dia).code; navigator.clipboard?.writeText(c).then(() => toast('LaTeX copied'), () => showText('LaTeX', c, 'Copy the code below.')); return; }
   if (a === 'kbd') { try { const mf = document.querySelector('.mfmain'); mf.focus(); window.mathVirtualKeyboard.show(); } catch {} return; }
   if (a === 'reconvert') { const b = list[0]; openImport([dataURLtoFile(b.src, 'photo.jpg')], { keepPhoto: false, near: b }); return; }
@@ -1030,6 +1097,7 @@ const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'now' : s 
 function wsMenu(){
   openPop($('#wsName'), `<div class="lbl">Workspaces</div>
     ${[...S.workspaces].sort((a, b) => b.updated - a.updated).map(w => `<button class="mi" data-ws="${w.id}" aria-current="${w.id === S.activeId}"><span class="swatch-btn" style="background:${w.bg};width:18px;height:18px;border-radius:5px"></span><span>${esc(w.name)}<small>${w.blocks.length} block${w.blocks.length === 1 ? '' : 's'}</small></span><span class="meta">${ago(w.updated)}</span></button>`).join('')}
+    <hr><button class="mi" data-m="notation">${icon('sigma')}<span>Notation…<small>What each symbol means, its units and kind, and your macros</small></span></button>
     <hr><button class="mi" data-m="new">${icon('plus')}<span>New empty workspace</span></button>
     <button class="mi" data-m="dupws">${icon('dup')}<span>Duplicate this workspace</span></button>
     <button class="mi" data-m="open">${icon('open')}<span>Open a saved workspace…</span></button>
@@ -1059,6 +1127,7 @@ function helpMenu(){
     <span><kbd>I</kbd></span><span>import a photo of notes</span>
     <span><kbd>P</kbd></span><span>handwrite a formula</span>
     <span><kbd>D</kbd></span><span>draw a diagram</span>
+    <span><kbd>N</kbd></span><span>notation: symbols and macros</span>
     <span><kbd>Space</kbd>+drag</span><span>pan (or two-finger scroll)</span>
     <span><kbd>Ctrl</kbd>+wheel</span><span>zoom at cursor</span>
     <span><kbd>Shift</kbd>+click</span><span>add to selection</span>
@@ -1084,7 +1153,7 @@ $('#pop').addEventListener('click', e => {
      dupws: () => { const w = JSON.parse(JSON.stringify(W())); w.id = uid(); w.name = W().name + ' (copy)'; w.updated = Date.now(); S.workspaces.push(w); switchWs(w.id); toast('Workspace duplicated'); },
      delws: () => confirmBox(`Delete “${esc(W().name)}”?`, 'Its blocks are removed from this browser. Save it as a file first if you may want it back.', 'Delete', () => {
        S.workspaces = S.workspaces.filter(w => w.id !== S.activeId); if (!S.workspaces.length) S.workspaces.push(newWorkspace()); switchWs(S.workspaces[0].id); }),
-     welcome: showLanding, open: () => $('#fileWs').click(), savews: saveWorkspaceFile, md: exportMarkdown, pdf: openPdfDialog, tex: exportTex,
+     notation: () => openNotation(), welcome: showLanding, open: () => $('#fileWs').click(), savews: saveWorkspaceFile, md: exportMarkdown, pdf: openPdfDialog, tex: exportTex,
      copymd: async () => { try { await navigator.clipboard.writeText(toMarkdown()); toast('Markdown copied'); } catch { showText('Markdown', toMarkdown()); } } })[m]?.();
 });
 $('#pop').addEventListener('input', e => { if (e.target.id === 'bgPick') { W().bg = e.target.value; applySurface(); persist(); } });
@@ -1092,13 +1161,13 @@ $('#pop').addEventListener('input', e => { if (e.target.id === 'bgPick') { W().b
 function switchWs(id){
   commit(); S.activeId = id; sel.clear();
   for (const el of els.values()) el.remove(); els.clear();
-  $('#wsName').value = W().name; applySurface(); renderAll(); renderInspector(); resetHistory(); persist();
+  $('#wsName').value = W().name; applySurface(); noteRefresh(); renderAll(); renderInspector(); resetHistory(); persist();
   if (W().blocks.length && W().view.z === 1 && W().view.x === 0 && W().view.y === 0) requestAnimationFrame(() => fit());
 }
 
 /* ---------- modal helpers ---------- */
 function openModal(html, kind = '', wide = false){ const m = $('#modal'); m.innerHTML = html; m.dataset.kind = kind; m.classList.toggle('wide', wide); m.onclick = null; $('#scrim').hidden = false; }
-function closeModal(){ if (importBusy) return; if (pad) { pad.ctl?.abort(); pad = null; } lhost?.remove(); lhost = null; $('#scrim').hidden = true; $('#modal').innerHTML = ''; $('#modal').dataset.kind = ''; }
+function closeModal(){ if (importBusy) return; if ($('#modal').dataset.kind === 'note') noteClosed(); if (pad) { pad.ctl?.abort(); pad = null; } lhost?.remove(); lhost = null; $('#scrim').hidden = true; $('#modal').innerHTML = ''; $('#modal').dataset.kind = ''; }
 $('#scrim').addEventListener('pointerdown', e => { if (e.target === $('#scrim')) closeModal(); });
 function confirmBox(title, text, okLabel, onOk){
   openModal(`<div class="mh"><h2 class="grow">${title}</h2></div><p>${text}</p><div class="mf"><button class="btn outline" data-c="no">Cancel</button><button class="btn primary" data-c="yes" style="background:var(--danger)">${okLabel}</button></div>`);
@@ -1148,12 +1217,18 @@ function readingOrder(list){ return [...list].sort((a, b) => (Math.round(a.y / (
 function toMarkdown(){
   const bl = readingOrder(W().blocks); const parts = [];
   if (!bl.some(b => b.kind === 'text' && /^#\s/.test(b.content))) parts.push('# ' + W().name);
+  // other Markdown renderers don't know the user's macros: write them out
+  const ms = (W().notation?.macros || []).filter(validMacro), X = t => NS.expand(t, ms);
+  let notePart = null;
+  if (pdfOpt.symbols) { const rows = notationRows(); if (rows.length) { const u = rows.some(r => r.units); notePart = (`## Notation\n\n| Symbol | Meaning |${u ? ' Units |' : ''}\n|---|---|${u ? '---|' : ''}\n${rows.map(r => `| $${X(r.sym)}$ | ${(r.meaning + (r.extra ? `${r.meaning ? ', ' : ''}$${X(r.extra)}$` : '')).replace(/\|/g, '\\|')} |${u ? ` ${r.units ? `$${X(r.units)}$` : ''} |` : ''}`).join('\n')}`); } }
   for (const b of bl) {
-    if (b.kind === 'math') parts.push('$$\n' + b.content.trim() + '\n$$');
-    else if (b.kind === 'text') { if (b.content.trim()) parts.push(b.content.trim()); }
+    if (b.kind === 'math') parts.push('$$\n' + X(b.content.trim()) + '\n$$');
+    else if (b.kind === 'text') { if (b.content.trim()) parts.push(b.content.trim().replace(MATH_RE, m => X(m))); }
     else if (b.kind === 'diagram') { const lx = SD.latex(b.dia); parts.push(`<!-- ${SD.name(b.dia)} — LaTeX source, needs: ${SD.preamble(new Set([lx.pkg])).replace(/\n/g, ' ')} -->\n\`\`\`latex\n${lx.code}\n\`\`\``); }
     else parts.push('<!-- photo of the original notes -->');
   }
+  // the list of symbols goes right after the title
+  if (notePart) { const i = parts.findIndex(x => /^# /.test(x)); if (i < 0) parts.unshift(notePart); else { const [h, ...rest] = parts[i].split('\n'); parts.splice(i, 1, h, notePart, ...(rest.join('\n').trim() ? [rest.join('\n').trim()] : [])); } }
   return parts.join('\n\n') + '\n';
 }
 function exportMarkdown(){ commit(); saveFile(slug(W().name) + '.md', toMarkdown(), 'text/markdown', !dl); }
@@ -1622,11 +1697,22 @@ function buildDoc(opt = {}){
   let autoTitle = '';
   const h1 = items.filter(i => i.t === 'sec' && i.level === 1);
   if (h1.length === 1 && items[0] === h1[0]) { autoTitle = h1[0].text.replace(/\*\*|==/g, ''); items.shift(); }
+  if (opt.symbols ?? pdfOpt.symbols) { const rows = notationRows(); if (rows.length) items.unshift({ t: 'notation', rows }); }
   const secs = items.filter(i => i.t === 'sec'), min = Math.min(9, ...secs.map(s => s.level));
   secs.forEach(s => s.level = Math.min(3, s.level - min + 1));
   return { items, autoTitle: autoTitle || W().name };
 }
 const docTitle = d => (W().docTitle ?? '').trim() || d.autoTitle;
+// the described symbols, Latin before Greek, for a list of symbols
+function notationRows(){
+  const n = W().notation; if (!n?.syms?.length) return [];
+  const base = k => k.replace(/^\\(?:vec|hat|bar|tilde|dot|ddot|mathbf|boldsymbol|mathcal|mathbb|check|breve|underline|mathfrak|mathscr|mathsf|mathit)\{(.*)\}$/, '$1');
+  const sk = e => { const k = NS.key(e.sym) || e.sym, b = base(k); return (/^[A-Za-z]/.test(b) ? '0' : /^\\[a-zA-Z]/.test(b) ? '1' : '2') + b.replace(/^\\/, '').toLowerCase() + '\u0000' + k; };
+  return n.syms.filter(e => e.sym.trim() && (e.meaning || e.units || e.value)).sort((a, b) => sk(a).localeCompare(sk(b))).map(e => {
+    const k = kindInfo(e.kind), val = e.value && (e.kind === 'constant' || e.kind === 'defined') ? `${e.sym} ${e.kind === 'defined' ? ':=' : '='} ${e.value}` : '';
+    return { sym: e.sym, meaning: e.meaning || '', extra: val || (k[2] ? `${e.sym} ${k[2]}` : ''), units: e.units || '' };
+  });
+}
 const UNI = { '≈': '\\approx', '≤': '\\le', '≥': '\\ge', '≠': '\\neq', '→': '\\to', '←': '\\leftarrow', '⇒': '\\Rightarrow', '⇔': '\\Leftrightarrow', '∞': '\\infty', '±': '\\pm', '×': '\\times', '·': '\\cdot', '…': '\\dots', '∈': '\\in', '∀': '\\forall', '∃': '\\exists', '∑': '\\sum', '∫': '\\int', '∂': '\\partial', '∇': '\\nabla', 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma', 'δ': '\\delta', 'ε': '\\varepsilon', 'θ': '\\theta', 'λ': '\\lambda', 'μ': '\\mu', 'π': '\\pi', 'σ': '\\sigma', 'φ': '\\varphi', 'ω': '\\omega', 'Δ': '\\Delta', 'Σ': '\\Sigma', 'Ω': '\\Omega' };
 const UNI_RE = new RegExp('[' + Object.keys(UNI).join('') + ']', 'g');
 const texText = s => s.replace(/[\\{}#$%&_^~]/g, c => ({ '\\': '\\textbackslash{}', '{': '\\{', '}': '\\}', '#': '\\#', '$': '\\$', '%': '\\%', '&': '\\&', '_': '\\_', '^': '\\^{}', '~': '\\~{}' })[c]).replace(UNI_RE, (c, i, str) => /[\u0370-\u03FF]/.test(c) && /\p{L}/u.test((str[i - 1] || '') + (str[i + 1] || '')) ? c : `$${UNI[c]}$`);   // Greek words stay text (alphabeta), lone symbols become maths
@@ -1647,7 +1733,7 @@ function inlTex(s){
 }
 const ENV_RE = /\\begin\{(align|gather|multline|equation|flalign|alignat)\*?\}/;
 function toTex(figs = null){
-  const d = buildDoc({ photos: !!figs }), num = pdfOpt.numEq, star = pdfOpt.numSec ? '' : '*', pkgs = new Set();
+  const d = buildDoc({ photos: !!figs }), num = pdfOpt.numEq, star = pdfOpt.numSec ? '' : '*', pkgs = new Set(), macros = (W().notation?.macros || []).filter(validMacro);
   const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   let fi = 0;
   const body0 = d.items.map(it => {
@@ -1655,6 +1741,7 @@ function toTex(figs = null){
     if (it.t === 'p') return inlTex(it.text);
     if (it.t === 'list') { const e = it.ordered ? 'enumerate' : 'itemize'; return `\\begin{${e}}\n${it.items.map(x => '  \\item ' + inlTex(x)).join('\n')}\n\\end{${e}}`; }
     if (it.t === 'eq') { if (ENV_RE.test(it.tex)) return it.tex; const e = num ? 'equation' : 'equation*'; return `\\begin{${e}}\n  ${it.tex.replace(/\n/g, '\n  ')}\n\\end{${e}}`; }
+    if (it.t === 'notation') { pkgs.add('%longtable'); const units = it.rows.some(r => r.units); return `\\section*{Notation}\n\\begin{longtable}{@{}l p{${units ? '0.62' : '0.8'}\\linewidth}${units ? ' l' : ''}@{}}\n${it.rows.map(r => `  $${r.sym}$ & ${inlTex(r.meaning)}${r.extra ? `${r.meaning ? ', ' : ''}$${r.extra}$` : ''}${units ? ` & ${r.units ? `$${r.units}$` : ''}` : ''} \\\\`).join('\n')}\n\\end{longtable}`; }
     if (it.t === 'dia') { const lx = SD.latex(it.dia); pkgs.add(lx.pkg); return `\\begin{center}\n${lx.code}\n\\end{center}`; }
     if (it.t === 'fig' && figs) { const f = figs[fi++]; return `\\begin{figure}[htbp]\n  \\centering\n  \\includegraphics[width=0.8\\linewidth]{${f}}\n\\end{figure}`; }
     return '% [photo of the original notes — add \\includegraphics{...} here]';
@@ -1675,7 +1762,7 @@ function toTex(figs = null){
 \\usepackage{amsmath,amssymb,mathtools}
 \\usepackage{parskip}
 \\usepackage{enumitem}${colors ? '\n\\usepackage{xcolor}' : ''}${figs?.length ? '\n\\usepackage{graphicx}' : ''}
-\\usepackage{hyperref}${pkgs.size ? '\n' + SD.preamble(pkgs) : ''}${/\\(ket|bra)\b/.test(body) ? '\n\\providecommand{\\ket}[1]{\\left|#1\\right\\rangle}\n\\providecommand{\\bra}[1]{\\left\\langle#1\\right|}' : ''}
+\\usepackage{hyperref}${pkgs.has('%longtable') ? '\n\\usepackage{longtable}' : ''}${[...pkgs].some(x => x !== '%longtable') ? '\n' + SD.preamble(new Set([...pkgs].filter(x => x !== '%longtable'))) : ''}${macros.length ? '\n% your macros (Symvolo → Notation)\n' + NS.preamble(macros) : ''}${katexExtras(body, macros)}
 
 \\title{${inlTex(docTitle(d))}}
 \\author{${inlTex(pdfOpt.author || '')}}
@@ -1689,6 +1776,9 @@ ${body}
 \\end{document}
 `;
 }
+// commands KaTeX knows but plain LaTeX doesn't: define the ones the document uses
+const KATEX_EXTRA = { ket: '[1]{\\left|#1\\right\\rangle}', bra: '[1]{\\left\\langle#1\\right|}', braket: '[1]{\\left\\langle#1\\right\\rangle}', R: '{\\mathbb{R}}', N: '{\\mathbb{N}}', Z: '{\\mathbb{Z}}', Complex: '{\\mathbb{C}}', cnums: '{\\mathbb{C}}', natnums: '{\\mathbb{N}}', reals: '{\\mathbb{R}}', Reals: '{\\mathbb{R}}', set: '[1]{\\left\\{#1\\right\\}}', argmax: '{\\operatorname*{arg\\,max}}' };
+const katexExtras = (body, macros) => Object.entries(KATEX_EXTRA).filter(([n]) => new RegExp('\\\\' + n + '(?![a-zA-Z])').test(body) && !macros.some(m => m.name === '\\' + n)).map(([n, d]) => `\n\\providecommand{\\${n}}${d}`).join('');
 /* LaTeX project: main.tex plus the photos in figures/, as one zip that Overleaf can upload as a project */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -1744,6 +1834,10 @@ async function buildLatexPages(){
     else if (it.t === 'list') mk('llist', `<${it.ordered ? 'ol' : 'ul'}>${it.items.map((x, i) => `<li><span class="lm">${it.ordered ? (i + 1) + '.' : '\u2219'}</span>${inlineHtml(x)}</li>`).join('')}</${it.ordered ? 'ol' : 'ul'}>`);
     else if (it.t === 'eq') { const tagged = pdfOpt.numEq && !ENV_RE.test(it.tex) && !/\\tag\b|\\notag|\\nonumber/.test(it.tex); mk('leq', tex(tagged ? `${it.tex}\\tag{${++eqn}}` : it.tex, true)); }
     else if (it.t === 'dia') mk('ldia', SD.html(it.dia, { ink: '#111111', bg: '#ffffff' }));
+    else if (it.t === 'notation') {
+      const units = it.rows.some(r => r.units);
+      for (let i = 0; i < it.rows.length; i += 22) mk('lnot', `${i ? '' : '<div class="lsec lsec1"><span>Notation</span></div>'}<table>${it.rows.slice(i, i + 22).map(r => `<tr><td>${tex(r.sym, false)}</td><td>${inlineHtml(r.meaning)}${r.extra ? `${r.meaning ? ', ' : ''}${tex(r.extra, false)}` : ''}</td>${units ? `<td>${r.units ? tex(r.units, false) : ''}</td>` : ''}</tr>`).join('')}</table>`);
+    }
     else mk('lfig', `<img src="${it.src}" alt="">`);
   }
   const meas = mkPage(); lhost.append(meas); const mb = meas.firstChild; mb.style.height = 'auto';
@@ -1763,7 +1857,7 @@ async function buildLatexPages(){
 }
 
 /* ---------- PDF export dialog ---------- */
-let pdfOpt = { mode: 'latex', numEq: true, numSec: true, photos: false, author: '' };
+let pdfOpt = { mode: 'latex', numEq: true, numSec: true, photos: false, symbols: false, author: '' };
 try { Object.assign(pdfOpt, JSON.parse(localStorage.getItem('symvolo.pdf') || '{}')); } catch {}
 const savePdfOpt = () => { try { localStorage.setItem('symvolo.pdf', JSON.stringify(pdfOpt)); } catch {} };
 let prevT = 0;
@@ -1781,7 +1875,8 @@ function openPdfDialog(){
       <div class="row" style="gap:18px">
         <label class="check"><input type="checkbox" data-o="numSec" ${pdfOpt.numSec ? 'checked' : ''}>Number sections</label>
         <label class="check"><input type="checkbox" data-o="numEq" ${pdfOpt.numEq ? 'checked' : ''}>Number equations</label>
-        <label class="check"><input type="checkbox" data-o="photos" ${pdfOpt.photos ? 'checked' : ''}>Include photos</label></div>
+        <label class="check"><input type="checkbox" data-o="photos" ${pdfOpt.photos ? 'checked' : ''}>Include photos</label>
+        <label class="check" title="The symbols described under Notation, as a table after the title"><input type="checkbox" data-o="symbols" ${pdfOpt.symbols ? 'checked' : ''}>List of symbols</label></div>
       <div class="lprev" id="lxPrev"><div class="loading">Typesetting the preview…</div></div>
       <div class="hint">Blocks are read top to bottom, left to right. Headings become sections, formula blocks become equations. Need it compiled by real LaTeX? Use <b>LaTeX project</b> and upload the zip to Overleaf (New Project → Upload Project).</div>
     </div>
@@ -1983,6 +2078,194 @@ async function openQuantum(b){
   m.onchange = e => { const o = e.target.dataset.o; if (!o) return; st[o] = e.target.checked; run(); };
   run();
 }
+/* ---------- notation: where symbols are used ---------- */
+// every formula in the workspace: math blocks, $…$ in text, and labels in diagrams
+function diaTexts(dia){
+  const out = [], rich = dia.type === 'flow';
+  const add = t => { if (typeof t !== 'string' || !t.trim()) return; if (rich) { for (const m of t.matchAll(MATH_RE)) out.push(m[1] ?? m[2] ?? m[3] ?? m[4]); } else out.push(t); };
+  (function walk(o){ if (Array.isArray(o)) return o.forEach(walk); if (!o || typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) { if (k === 'label' || k === 'mom' || k === 'p' && typeof v === 'string' && dia.type === 'quantum') add(v); else if ((k === 'inL' || k === 'outL') && Array.isArray(v)) v.forEach(add); else if (typeof v === 'object') walk(v); } })(dia);
+  return out;
+}
+function blockTexts(b){
+  if (b.kind === 'math') return b.content.trim() ? [{ id: b.id, tex: b.content }] : [];
+  if (b.kind === 'text') return [...(b.content || '').matchAll(MATH_RE)].map(m => ({ id: b.id, tex: m[1] ?? m[2] ?? m[3] ?? m[4] }));
+  if (b.kind === 'diagram') return diaTexts(b.dia).map(t => ({ id: b.id, tex: t }));
+  return [];
+}
+const noteUsage = () => NS.usage(W().blocks.flatMap(blockTexts));
+const symShort = e => e.meaning ? (e.meaning.length > 42 ? e.meaning.slice(0, 40).replace(/\s+\S*$/, '') + '…' : e.meaning) : kindInfo(e.kind)[1] !== 'Unspecified' ? kindInfo(e.kind)[1] : '';
+let symT = 0;
+function symSecHtml(b){
+  const u = NS.usage(blockTexts(b)), ign = new Set(notation().ignore);
+  const keys = [...u.keys()].filter(k => !ign.has(k) || noteEntry(k));
+  if (!keys.length) return '<div class="sec" id="symSec" hidden></div>';
+  return `<div class="sec" id="symSec"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h4 style="margin:0">Symbols</h4><button class="btn sm ghost" data-i="notation" style="height:26px;padding:0 8px">All notation…</button></div><div class="nchips">${keys.map(k => {
+    const e = noteEntry(k), sm = e && symShort(e);
+    return `<button class="nchip${e ? '' : ' new'}" data-i="nsym" data-nk="${esc(k)}" data-ns="${esc(u.get(k).sample)}" title="${e ? 'Edit what this symbol means' : 'Describe this symbol'}">${tex(u.get(k).sample, false)}<span>${e ? (sm ? inlineHtml(sm) : '<i>no description</i>') : `${icon('plus')}describe`}</span></button>`;
+  }).join('')}</div></div>`;
+}
+/* ---------- notation: hover card ---------- */
+const ntip = document.createElement('div'); ntip.id = 'ntip'; ntip.hidden = true; ntip.setAttribute('role', 'tooltip'); document.body.append(ntip);
+let ntipT = 0, ntipEl = null;
+function hideTip(){ clearTimeout(ntipT); ntipEl = null; ntip.hidden = true; }
+function noteCard(e){
+  const k = kindInfo(e.kind), vk = e.value && (e.kind === 'constant' || e.kind === 'defined');
+  return `<div class="nt-h">${tex(e.sym + (k[2] && !vk ? ' ' + k[2] : '') + (vk ? (e.kind === 'defined' ? ' := ' : ' = ') + e.value : ''), false)}${k[0] && !k[2] ? `<span class="nt-k">${k[1]}</span>` : ''}</div>
+    ${e.meaning ? `<div class="nt-m">${inlineHtml(e.meaning)}</div>` : '<div class="nt-m nt-none">No description yet</div>'}
+    ${e.units ? `<div class="nt-u">Units ${tex(e.units, false)}</div>` : ''}`;
+}
+document.addEventListener('pointerover', ev => {
+  if (ev.target.closest?.('#ntip')) return;
+  const el = ev.target.closest?.('[data-nsym]');
+  if (el === ntipEl) return;
+  hideTip();
+  if (!el || ev.pointerType === 'touch' || ev.buttons || !NOTE.tips) return;
+  ntipEl = el;
+  ntipT = setTimeout(() => {
+    const e = NOTE.byId.get(el.dataset.nsym); if (!e || !document.contains(el)) return;
+    ntip.innerHTML = noteCard(e); ntip.hidden = false;
+    const r = el.getBoundingClientRect(), w = ntip.offsetWidth, h = ntip.offsetHeight;
+    const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = r.bottom + 8 + h < innerHeight ? r.bottom + 8 : r.top - h - 8;
+    ntip.style.left = x + 'px'; ntip.style.top = Math.max(8, y) + 'px';
+  }, 260);
+});
+document.addEventListener('pointerdown', hideTip, true);
+addEventListener('wheel', hideTip, { passive: true });
+/* ---------- notation: the registry dialog ---------- */
+let noteTab = 'syms', noteQ = '';
+const undefinedCmds = (() => { const cache = new Map(); return name => { const k = name + '|' + Object.keys(NOTE.macros).join(); if (!cache.has(k)) { let u = false; try { katex.renderToString(name, { throwOnError: true, strict: 'ignore', macros: { ...NOTE.macros } }); } catch (e) { u = /Undefined control sequence/.test(e.message); } cache.set(k, u); } return cache.get(k); }; })();
+function noteClosed(){ noteRefresh(); commit(); renderAll(); renderInspector(); }
+function openNotation(opt = {}){
+  closePop(); hideTip();
+  const N = notation();
+  if (opt.key) {      // open on one symbol: create it if it isn't listed yet
+    noteTab = 'syms'; noteQ = '';
+    let e = noteEntry(opt.key) || N.syms.find(x => NS.key(x.sym) === opt.key);
+    if (!e) { e = { id: uid(), sym: opt.sample || opt.key, meaning: '', kind: '', units: '', value: '' }; N.syms.push(e); noteRefresh(); }
+    opt.focus = e.id;
+  }
+  const NOTE_HTML = `<div class="mh"><h2 class="grow">${icon('sigma')}Notation</h2><button class="ibtn" data-c="x" aria-label="Close">${icon('x')}</button></div>
+    <div class="nt-top"><div class="seg" role="tablist"><button data-tab="syms" role="tab"></button><button data-tab="macros" role="tab"></button></div><input class="field nt-q" type="search" placeholder="Search" aria-label="Search the notation" value="${esc(noteQ)}"></div>
+    <div class="nt-body"></div>
+    <div class="mf nt-foot"><label class="check"><input type="checkbox" data-t="tips"> Show meanings on hover</label><label class="check"><input type="checkbox" data-t="underline"> Underline described symbols</label><label class="check"><input type="checkbox" data-t="exp"> List of symbols in exports</label><span class="grow"></span><button class="btn primary" data-c="x">Done</button></div>`;
+  openModal(NOTE_HTML, 'note', true);
+  const m = $('#modal'), body = m.querySelector('.nt-body');
+  m.querySelector('[data-t=tips]').checked = N.tips !== false; m.querySelector('[data-t=underline]').checked = !!N.underline; m.querySelector('[data-t=exp]').checked = !!pdfOpt.symbols;
+  const kinds = sel => NS.KINDS.map(([k, n]) => `<option value="${k}"${k === (sel || '') ? ' selected' : ''}>${n}</option>`).join('');
+  const pv = (t, d = false) => { try { return tex(t || '\\square', d); } catch { return esc(t); } };
+  function rowWarn(e, usage, keyCount){
+    const k = NS.key(e.sym), w = [];
+    if (!e.sym.trim()) w.push('Write the symbol in LaTeX, e.g. <code>v_0</code> or <code>\\vec F</code>.');
+    else if (NS.atoms(e.sym).length !== 1) w.push('Not a single symbol: meanings show on hover only for single symbols such as <code>v_0</code>, <code>\\alpha</code> or <code>\\vec F</code>.');
+    if (k && keyCount.get(k) > 1) w.push('Listed more than once — the first entry is used.');
+    if (e.sym.trim() && k && !usage.get(k)) w.push('<span class="nt-muted">Not used in this workspace yet.</span>');
+    return w.map(x => `<div class="nt-warn">${x}</div>`).join('');
+  }
+  function symRow(e, usage, keyCount){
+    const k = NS.key(e.sym), u = k && usage.get(k);
+    return `<div class="nt-row" data-id="${e.id}">
+      <div class="nt-pv">${pv(e.sym)}</div>
+      <div class="nt-main">
+        <div class="nt-l1"><input class="field nt-sym" data-f="sym" value="${esc(e.sym)}" placeholder="Symbol" aria-label="Symbol in LaTeX" spellcheck="false"><input class="field" data-f="meaning" value="${esc(e.meaning || '')}" placeholder="Meaning, e.g. velocity of the cart" aria-label="Meaning"></div>
+        <div class="nt-l2"><select class="field" data-f="kind" aria-label="Kind">${kinds(e.kind)}</select><input class="field nt-code" data-f="units" value="${esc(e.units || '')}" placeholder="Units, e.g. \\mathrm{m/s}" aria-label="Units in LaTeX" spellcheck="false"><input class="field nt-code" data-f="value" value="${esc(e.value || '')}" placeholder="${e.kind === 'defined' ? 'Definition, e.g. x^2' : 'Value, e.g. 9.81'}" aria-label="Value or definition in LaTeX" spellcheck="false" ${e.kind === 'constant' || e.kind === 'defined' ? '' : 'hidden'}>
+          <button class="btn sm ghost nt-uses" data-c="uses" ${u ? '' : 'disabled'} title="Show the formulas that use it">${u ? `${u.blocks.size} ${u.blocks.size === 1 ? 'block' : 'blocks'}` : 'unused'}</button><button class="ibtn" data-c="del" aria-label="Remove this symbol">${icon('trash')}</button></div>
+        <div class="nt-warns">${rowWarn(e, usage, keyCount)}</div>
+      </div></div>`;
+  }
+  function macroRow(mc){
+    const bad = mc.name && !/^\\[a-zA-Z]+$/.test(mc.name), args = Array.from({ length: +mc.n || 0 }, (_, i) => '{' + 'abcdefghi'[i] + '}').join('');
+    let built = false; if (!bad && mc.name) { try { katex.renderToString(mc.name + args, { throwOnError: true, strict: 'ignore' }); built = true; } catch {} }
+    return `<div class="nt-mrow" data-id="${mc.id}"><input class="field nt-code" data-f="name" value="${esc(mc.name || '')}" placeholder="\\R" aria-label="Command name" spellcheck="false">
+      <select class="field" data-f="n" aria-label="Arguments">${[0, 1, 2, 3, 4].map(n => `<option value="${n}"${n === (+mc.n || 0) ? ' selected' : ''}>${n === 0 ? 'no arguments' : n === 1 ? '1 argument' : n + ' arguments'}</option>`).join('')}</select>
+      <input class="field nt-code" data-f="body" value="${esc(mc.body || '')}" placeholder="${+mc.n ? '\\mathbf{#1}' : '\\mathbb{R}'}" aria-label="Replacement LaTeX" spellcheck="false">
+      <div class="nt-mpv">${mc.name && !bad && mc.body ? pv(mc.name + args) : ''}</div><button class="ibtn" data-c="mdel" aria-label="Remove this macro">${icon('trash')}</button>
+      <div class="nt-warns">${bad ? '<div class="nt-warn">A command is a backslash and letters, like <code>\\R</code>.</div>' : built ? `<div class="nt-warn">Replaces the built-in <code>${esc(mc.name)}</code>.</div>` : ''}${mc.body && +mc.n && !new RegExp('#' + mc.n).test(mc.body) ? `<div class="nt-warn">Use <code>#1</code>…<code>#${mc.n}</code> in the replacement for the arguments.</div>` : ''}</div></div>`;
+  }
+  function draw(){
+    const usage = noteUsage(), ign = new Set(N.ignore), q = noteQ.trim().toLowerCase();
+    const keyCount = new Map(); for (const e of N.syms) { const k = NS.key(e.sym); if (k) keyCount.set(k, (keyCount.get(k) || 0) + 1); }
+    m.querySelector('[data-tab=syms]').innerHTML = `Symbols <span class="nt-n">${N.syms.length}</span>`;
+    m.querySelector('[data-tab=macros]').innerHTML = `Macros <span class="nt-n">${N.macros.length}</span>`;
+    m.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === noteTab));
+    if (noteTab === 'syms') {
+      const listed = new Set(N.syms.map(e => NS.key(e.sym)).filter(Boolean));
+      const undesc = [...usage.entries()].filter(([k]) => !listed.has(k) && !ign.has(k)).sort((a, b) => b[1].n - a[1].n);
+      const sug = curSug();
+      const shown = N.syms.filter(e => !q || (e.sym + ' ' + (e.meaning || '') + ' ' + (e.units || '')).toLowerCase().includes(q));
+      body.innerHTML = `
+        ${sug.length && !q ? `<section class="nt-sec"><div class="nt-head"><h4>Suggested from your notes <span class="nt-n">${sug.length}</span></h4><button class="btn sm ghost" data-c="sugall">Add all</button></div>
+          ${sug.slice(0, 12).map((x, i) => `<div class="nt-sug" data-s="${i}"><div class="nt-pv">${pv(x.sym)}</div><div class="nt-sm"><b>${x.meaning ? inlineHtml(x.meaning) : x.units ? `units ${pv(x.units)}` : pv(':= ' + x.value)}</b><small>${esc(x.from)}</small></div><button class="btn sm outline" data-c="sug">${icon('plus')}Add</button><button class="ibtn" data-c="nosug" aria-label="Dismiss">${icon('x')}</button></div>`).join('')}</section>` : ''}
+        ${undesc.length && !q ? `<section class="nt-sec"><div class="nt-head"><h4>Used but not described <span class="nt-n">${undesc.length}</span></h4><button class="btn sm ghost" data-c="addall">Add all</button></div>
+          <div class="nchips">${undesc.map(([k, u]) => `<span class="nchip new" data-k="${esc(k)}" data-ns="${esc(u.sample)}"><button data-c="addk" title="Describe this symbol">${pv(u.sample)}<small>${u.n}×</small></button><button data-c="ign" aria-label="Ignore this symbol" title="Ignore — it needs no description">${icon('x')}</button></span>`).join('')}</div></section>` : ''}
+        <section class="nt-sec"><div class="nt-head"><h4>Symbols${q ? ` matching “${esc(noteQ)}”` : ''}</h4><button class="btn sm outline" data-c="add">${icon('plus')}Add symbol</button></div>
+          ${shown.length ? shown.map(e => symRow(e, usage, keyCount)).join('') : `<div class="nt-empty">${q ? 'Nothing matches.' : 'No symbols yet. Add one, or click a symbol above. Hovering a described symbol in any formula then shows what it means.'}</div>`}
+          ${N.ignore.length && !q ? `<div class="nt-ign">Ignored: ${N.ignore.slice(0, 30).map(k => `<button class="btn sm ghost" data-c="unign" data-k="${esc(k)}" title="Show it again">${pv(k)}</button>`).join('')}</div>` : ''}</section>`;
+    } else {
+      const cmds = new Map();
+      for (const it of W().blocks.flatMap(blockTexts)) for (const mm of it.tex.matchAll(/\\[a-zA-Z]+/g)) { const c = mm[0]; if (N.macros.some(x => x.name === c)) continue; if (undefinedCmds(c)) cmds.set(c, (cmds.get(c) || new Set()).add(it.id)); }
+      const shown = N.macros.filter(x => !q || ((x.name || '') + ' ' + (x.body || '')).toLowerCase().includes(q));
+      body.innerHTML = `<p class="nt-intro">Macros are your own commands, such as <code>\\E</code> for ${tex('\\mathbb{E}', false)} or <code>\\vb{x}</code> for ${tex('\\mathbf{x}', false)}. They work in every formula, in the formula editor and in the derivation check; the LaTeX project defines them in its preamble and Markdown export writes them out.</p>
+        ${cmds.size && !q ? `<section class="nt-sec"><h4>Commands used but not defined <span class="nt-n">${cmds.size}</span></h4><div class="nchips">${[...cmds].map(([c, ids]) => `<span class="nchip new"><button data-c="defcmd" data-cmd="${esc(c)}" title="Define this command"><code>${esc(c)}</code><small>${ids.size} ${ids.size === 1 ? 'block' : 'blocks'}</small></button></span>`).join('')}</div></section>` : ''}
+        <section class="nt-sec"><div class="nt-head"><h4>Macros</h4><button class="btn sm outline" data-c="madd">${icon('plus')}Add macro</button></div>
+          ${shown.length ? shown.map(macroRow).join('') : `<div class="nt-empty">${q ? 'Nothing matches.' : 'No macros yet.'}</div>`}</section>`;
+    }
+  }
+  // meanings suggested from the user's text and := lines, minus those already taken or dismissed
+  function curSug(){ const texts = W().blocks.filter(b => b.kind === 'text').map(b => ({ id: b.id, text: b.content || '' })), maths = W().blocks.filter(b => b.kind === 'math').map(b => ({ id: b.id, tex: b.content })); const dis = new Set(N.dismissed);
+    return NS.suggest(texts, maths).filter(x => { const e = N.syms.find(y => NS.key(y.sym) === x.key); const tag = x.key + '|' + (x.meaning || x.units || x.value); if (dis.has(tag)) return false; if (!e) return true; return (x.meaning && !e.meaning) || (x.units && !e.units) || (x.value && !e.value); }); }
+  const takeSug = x => { let e = N.syms.find(y => NS.key(y.sym) === x.key); if (!e) { e = { id: uid(), sym: x.sym, meaning: '', kind: '', units: '', value: '' }; N.syms.push(e); } if (x.meaning && !e.meaning) e.meaning = x.meaning; if (x.units && !e.units) e.units = x.units; if (x.value && !e.value) { e.value = x.value; if (!e.kind) e.kind = 'defined'; } };
+  const focusRow = id => setTimeout(() => { const r = body.querySelector(`[data-id="${id}"]`); if (!r) return; r.scrollIntoView({ block: 'nearest' }); const f = r.querySelector(N.syms.find(e => e.id === id)?.sym ? '[data-f=meaning]' : '[data-f=sym]'); f?.focus(); r.classList.add('nt-flash'); }, 30);
+  const changed = () => { noteRefresh(); };
+  m.onclick = ev => {
+    const t = ev.target.closest('[data-c],[data-tab]'); if (!t) return;
+    if (t.dataset.tab) { noteTab = t.dataset.tab; draw(); return; }
+    const c = t.dataset.c, row = t.closest('[data-id]'), id = row?.dataset.id;
+    if (c === 'x') { closeModal(); return; }
+    if (c === 'add') { const e = { id: uid(), sym: '', meaning: '', kind: '', units: '', value: '' }; N.syms.push(e); noteQ = ''; m.querySelector('.nt-q').value = ''; draw(); focusRow(e.id); return; }
+    if (c === 'del') { N.syms = N.syms.filter(e => e.id !== id); changed(); draw(); return; }
+    if (c === 'uses') { const e = N.syms.find(x => x.id === id), u = noteUsage().get(NS.key(e.sym)); if (!u) return; const ids = [...u.blocks]; closeModal(); setSel(ids); const b = blk(ids[0]); if (b) ensureVisible(b); return; }
+    if (c === 'addk' || c === 'addall') {
+      const items = c === 'addk' ? [t.closest('[data-k]')] : [...body.querySelectorAll('.nchip[data-k]')];
+      let last = null; for (const it of items) { if (N.syms.some(e => NS.key(e.sym) === it.dataset.k)) continue; last = { id: uid(), sym: it.dataset.ns, meaning: '', kind: '', units: '', value: '' }; N.syms.push(last); }
+      changed(); draw(); if (last && c === 'addk') focusRow(last.id); return;
+    }
+    if (c === 'ign') { N.ignore.push(t.closest('[data-k]').dataset.k); draw(); return; }
+    if (c === 'unign') { N.ignore = N.ignore.filter(k => k !== t.dataset.k); draw(); return; }
+    if (c === 'sug' || c === 'nosug' || c === 'sugall') {
+      const list = curSug();
+      if (c === 'sugall') list.slice(0, 12).forEach(takeSug);
+      else { const x = list[+t.closest('[data-s]').dataset.s]; if (!x) return; if (c === 'sug') takeSug(x); else N.dismissed.push(x.key + '|' + (x.meaning || x.units || x.value)); }
+      changed(); draw(); return;
+    }
+    if (c === 'madd' || c === 'defcmd') { const mc = { id: uid(), name: c === 'defcmd' ? t.dataset.cmd : '', n: 0, body: '' }; N.macros.push(mc); draw(); setTimeout(() => body.querySelector(`[data-id="${mc.id}"] [data-f=${c === 'defcmd' ? 'body' : 'name'}]`)?.focus(), 30); return; }
+    if (c === 'mdel') { N.macros = N.macros.filter(x => x.id !== id); changed(); draw(); return; }
+  };
+  m.oninput = ev => {
+    const t = ev.target;
+    if (t.classList.contains('nt-q')) { noteQ = t.value; clearTimeout(m._qT); m._qT = setTimeout(() => { draw(); const q = m.querySelector('.nt-q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 200); return; }
+    const row = t.closest('[data-id]'), f = t.dataset.f; if (!row || !f) return;
+    if (row.classList.contains('nt-row')) {
+      const e = N.syms.find(x => x.id === row.dataset.id); if (!e) return;
+      e[f] = t.value; changed();
+      if (f === 'sym') { row.querySelector('.nt-pv').innerHTML = pv(e.sym); clearTimeout(row._t); row._t = setTimeout(() => { const usage = noteUsage(), kc = new Map(); for (const x of N.syms) { const k = NS.key(x.sym); if (k) kc.set(k, (kc.get(k) || 0) + 1); } row.querySelector('.nt-warns').innerHTML = rowWarn(e, usage, kc); const u = NS.key(e.sym) && usage.get(NS.key(e.sym)), ub = row.querySelector('.nt-uses'); ub.disabled = !u; ub.textContent = u ? `${u.blocks.size} ${u.blocks.size === 1 ? 'block' : 'blocks'}` : 'unused'; }, 300); }
+    } else {
+      const mc = N.macros.find(x => x.id === row.dataset.id); if (!mc) return;
+      mc[f] = f === 'n' ? +t.value : t.value; changed();
+      clearTimeout(row._t); row._t = setTimeout(() => { body.querySelectorAll('.nt-mrow').forEach(r => { const x = N.macros.find(y => y.id === r.dataset.id); if (!x) return; const fresh = document.createElement('div'); fresh.innerHTML = macroRow(x); r.querySelector('.nt-mpv').innerHTML = fresh.querySelector('.nt-mpv').innerHTML; r.querySelector('.nt-warns').innerHTML = fresh.querySelector('.nt-warns').innerHTML; }); }, 250);
+    }
+  };
+  m.onchange = ev => {
+    const t = ev.target;
+    if (t.dataset.t === 'tips') { N.tips = t.checked; changed(); return; }
+    if (t.dataset.t === 'underline') { N.underline = t.checked; changed(); return; }
+    if (t.dataset.t === 'exp') { pdfOpt.symbols = t.checked; savePdfOpt(); return; }
+    if (t.dataset.f === 'kind') { const row = t.closest('[data-id]'), e = N.syms.find(x => x.id === row.dataset.id); e.kind = t.value; const v = row.querySelector('[data-f=value]'); v.hidden = !(e.kind === 'constant' || e.kind === 'defined'); v.placeholder = e.kind === 'defined' ? 'Definition, e.g. x^2' : 'Value, e.g. 9.81'; changed(); return; }
+    if (t.dataset.f === 'n') { const row = t.closest('[data-id]'), mc = N.macros.find(x => x.id === row.dataset.id); mc.n = +t.value; changed(); draw(); }
+  };
+  draw();
+  if (opt.focus) focusRow(opt.focus);
+}
+
 /* ---------- derivation checker ---------- */
 const DISPLAY_MATH = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g;
 function hasMaths(b){ return (b.kind === 'math' && b.content.trim()) || (b.kind === 'text' && /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/.test(b.content || '')); }
@@ -2013,7 +2296,8 @@ async function openDerive(list){
     else for (const m of b.content.matchAll(DISPLAY_MATH)) lines.push({ id: b.id, tex: m[1] ?? m[2] });
   }
   if (!lines.length) { toast('Select formula blocks to check'); return; }
-  let res; try { res = DC.check(lines); } catch (e) { toast('The checker stopped: ' + e.message); return; }
+  const nm = notation().macros.filter(validMacro); for (const l of lines) l.tex = NS.expand(l.tex, nm);
+  let res; try { res = DC.check(lines, { notation: notation().syms }); } catch (e) { toast('The checker stopped: ' + e.message); return; }
   // badges on the blocks
   const rank = { bad: 4, warn: 3, unk: 2, ok: 1, given: 0 }, per = new Map();
   for (const it of res.items) { const p = per.get(it.id) || { s: 'given', n: {} }; if (rank[it.s] > rank[p.s]) p.s = it.s; p.n[it.s] = (p.n[it.s] || 0) + 1; per.set(it.id, p); }
@@ -2113,7 +2397,7 @@ function landDiagram(){ const box = $('#landDia'); if (!box) return; const cs = 
 $('#snapBtn').setAttribute('aria-pressed', !!S.snap);
 setTool('select');
 wsName.value = W().name; document.title = W().name + ' — Symvolo';
-applySurface(); renderAll(); resetHistory(); landDiagram();
+applySurface(); noteRefresh(); renderAll(); resetHistory(); landDiagram();
 document.fonts?.ready.then(landDiagram);
 const v0 = W().view; if (W().blocks.length && v0.x === 0 && v0.y === 0 && v0.z === 1) requestAnimationFrame(() => fit());
 document.fonts?.ready.then(() => { for (const el of els.values()) el._key = null; W().blocks.forEach(drawBlock); });
